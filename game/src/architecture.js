@@ -8,7 +8,9 @@ const WING_THEME = [
   {back:'#06110E',frame:'#122822',trim:'#7DA37E',sky:'#7CE8BA50',floor:'#235546',rug:'#2C8260',
     cap:'#10221E',drop:'#19342D',edge:'#467866',shade:'#06201885',dark:'#06291FA0',fire:'#D6F06B',pool:'#4BA862'},
   {back:'#070918',frame:'#171C36',trim:'#8EA4D8',sky:'#CBEBFF66',floor:'#283362',rug:'#333C6B',
-    cap:'#141830',drop:'#20274A',edge:'#6278B0',shade:'#0A0E2A78',dark:'#0B1236A0',fire:'#F6DE92',pool:'#6E86C8'}
+    cap:'#141830',drop:'#20274A',edge:'#6278B0',shade:'#0A0E2A78',dark:'#0B1236A0',fire:'#F6DE92',pool:'#6E86C8'},
+  {back:'#120805',frame:'#2B1810',trim:'#D98C45',sky:'#FFD29452',floor:'#462518',rug:'#9E3E1C',
+    cap:'#21120D',drop:'#331B13',edge:'#8C5332',shade:'#1A0B0688',dark:'#1E0C06A2',fire:'#FFD166',pool:'#D96B1F'}
 ];
 
 function observatoryDome(rnd) {
@@ -34,16 +36,44 @@ function observatoryDome(rnd) {
   });
 }
 
+function greatBellMosaic() {
+  at(600,280,0,()=>{
+    const bronze='#FFDF84';
+    ring(0,0,126,'#381D13',bronze,3);
+    ring(0,0,117,'#63311A',bronze,2);
+    for(let i=0;i<48;i++) {
+      if(i%6===0) {
+        line([80,0,159,0],bronze,3);
+        gem(120,0,9,'#BF632A',bronze,2);
+      } else line([109,0,117,0],bronze,1.6);
+      ctx.rotate(TAU/48);
+    }
+    ring(0,0,96,'#281912',bronze,3);
+    ring(0,-55,17,null,bronze,7);
+    ring(0,46,17,bronze,INK,3);
+    path([-61,44,-61,36,-46,21,-36,-26,-23,-42,0,-50,23,-42,36,-26,46,21,61,36,61,44],
+      '#A35A22',bronze,4);
+    line([-42,24,42,24,-42,24,-57,38,57,38],bronze,4);
+    line([-28,13,-20,-25,-6,-36],bronze,7);
+    gem(0,0,13,'#56361D',bronze,3);
+    for(const d of [-1,1]) for(const r of [66,78]) {
+      ctx.beginPath();
+      ctx.arc(0,0,r,(d<0?Math.PI:0)-.35,(d<0?Math.PI:0)+.35);
+      paint(null,bronze,4);
+    }
+  });
+}
+
 // Each wing has its own floor, woven borders and heraldic centrepiece.
 function layFloor(map) {
   let seed = 327;
   const rnd = () => (seed=seed*16807%2147483647)/2147483647;
   const wing = map.index;
   const colors=WING_THEME[wing];
-  const tile = wing===1 ? 42 : 68, rise = [17,42,34,68][wing];
+  const tile = wing===1 ? 42 : wing===4 ? 52 : 68, rise = [17,42,34,68,52][wing];
   box(0,0,W,H,colors.floor);
   for (let y=0; y<H; y+=rise) {
-    for (let x=wing===1?0:-(y/rise%2)*34; x<W; x+=tile) {
+    for (let x=wing===1?0:-(y/rise%2)*tile/2; x<W; x+=tile) {
       const light = wing===1 ? ((x+y)/42)%2===0 : rnd()>.48;
       box(x,y,tile,rise,light?'#DBB78E10':'#080B1815','#120E1580',1);
       if (wing===0) {
@@ -57,6 +87,9 @@ function layFloor(map) {
       } else if(wing===2) {
         box(x+2,y+2,tile-4,rise-4,null,'#74B59A52');
         for (const d of [7,61]) ring(x+d,y+7,1.5,'#C7AA6699');
+      } else if(wing===4) {
+        box(x+3,y+3,46,46,null,'#AA5E315C',2);
+        line([x+7,y+44,x+7,y+7,x+44,y+7],'#EFB36240',2);
       } else line([x,y,x+tile,y+rise],'#8BA8E828');
     }
   }
@@ -64,9 +97,6 @@ function layFloor(map) {
     const room=map.rooms[i];
     const {x,y,w,h} = room;
     box(x+14,y+14,w-28,h-28,null,'#B39B7039',1);
-    if ([1,4,6,9,11].includes((i+wing*3)%12)) {
-      at(x+w/2,y+h/2,0,()=>weaveRunner([112,139,119,136][wing],h*.28,wing));
-    }
     if (y===0) {
       const bx = x + w*.51;
       path([bx-35,0,bx+35,0,bx-54,145,bx-148,145],glow(bx,0,161,colors.sky,'#78B6F400'));
@@ -74,7 +104,16 @@ function layFloor(map) {
       line([bx-69,45,bx+12,45],'#0C15282E',4);
     }
   }
+  const runners=[
+    [[168,139,135,80],[600,279,228,83],[1028,415,126,91],[600,95,174,55]],
+    [[600,74,578,52],[600,279,390,93],[600,489,578,52]],
+    [[600,278,253,102],[601,490,284,52],[132,170,96,122],[1072,395,96,123]],
+    [[153,88,122,51],[1048,273,124,54],[153,465,123,59]],
+    [[600,280,579,58],[600,280,86,266]]
+  ];
+  for(const [x,y,w,h] of runners[wing]) at(x,y,0,()=>weaveRunner(w,h,wing));
   if(wing===3) observatoryDome(rnd);
+  if(wing===4) greatBellMosaic();
   const paper=ctx.getImageData(0,0,W,H);
   for (let n=0;n<paper.data.length;n+=4) {
     const dust=(rnd()-.5)*13;
@@ -94,7 +133,7 @@ function weaveRunner(w,h,index) {
   }
   at(0,0,0,()=>{
     for(let i=0;i<8;i++) {
-      path([0,0,-8,13,0,h-14,8,13],'#2C142241','#C39B647D');
+      path([0,0,-8,13,0,Math.min(w,h)-14,8,13],'#2C142241','#C39B647D');
       ctx.rotate(Math.PI/4);
     }
     gem(0,0,9,'#B9885380');

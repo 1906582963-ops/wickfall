@@ -62,6 +62,13 @@ function sound(s,kind,at) {
       note(1850,1640,.16,.083,0,'triangle'); note(2300,2100,.1,.104,.063,'triangle'); break;
     case 'toss': note(580,1350,.18,.21,0,'noise'); break;
     case 'notice': note(364,755,.065,.5,0,'triangle'); break;
+    case 'lens': note(1440,880,.12,.16); note(1760,1320,.1,.14,.093); break;
+    case 'bark':
+      for(const gap of [0,.21]) {
+        note(287,94,.18,.22,gap,'triangle');
+        note(970,206,.36,.18,gap,'noise');
+      }
+      break;
     case 'bell':
       for (const gap of [0,.27]) for(const h of [580,876,1182,1675]) note(h,h*.996,.17,1.3,gap);
       break;

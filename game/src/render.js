@@ -51,6 +51,7 @@ function renderManor(s,t,aim) {
     ctx.lineJoin='round';
     illuminate(s,t);
     patrolTrails(s);
+    for(const plate of s.plates) drawAlarmPlate(plate,t);
     for(const b of s.beams) castSearchlight(s.map,b,t);
     for(const g of s.guards) renderVisionCone(s,g,t);
     ctx.drawImage(s.map.masonry,0,0);
@@ -82,7 +83,8 @@ function renderManor(s,t,aim) {
     tag(gate.x,gate.y+(gate.y<200?40:-42),gateLabel,locked?'#FFE079':JADE,locked?146:112);
     const lamp=nearestLamp(s);
     const p=s.player;
-    if(lamp) tag(lamp.x,lamp.y<60||p.y<lamp.y?lamp.y+40:lamp.y-38,lamp.lit?'E  ·  SNUFF':'E  ·  RELIGHT',lamp.lit?PALE:ICE);
+    if(s.beams.some(b=>b.sees)) beamWarning(s);
+    else if(lamp) tag(lamp.x,lamp.y<60||p.y<lamp.y?lamp.y+40:lamp.y-38,lamp.lit?'E  ·  SNUFF':'E  ·  RELIGHT',lamp.lit?PALE:ICE);
     else if(veil && !risk.seen) tag(p.x,p.y>H-55?p.y-40:p.y+40,risk.hot?'KEEP LOW':'CONCEALED',ICE);
     if(aim && s.stones && distance(aim,p)>24) {
       const land=stoneLanding(s.map,p,aim);

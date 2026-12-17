@@ -15,5 +15,4 @@ const bearing = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const point = ([x, y]) => ({x, y});
 const position = ({x, y}) => ({x, y});
-const roomAt = ({x, y}) => Math.floor(x / 300) + 4 * (y < 180 ? 0 : y < 380 ? 1 : 2);
 const timecode = t => [Math.floor(t / 60), Math.floor(t % 60)].map(k => String(k).padStart(2,'0')).join(':');

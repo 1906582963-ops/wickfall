@@ -5,9 +5,14 @@ function beginHeist(index,audio=null) {
   const map = constructManor(index);
   const guards = map.plan.patrols.map((path,id) => newGuard(path.map(point),null,id));
   for (const post of map.plan.posts) guards.push(newGuard(null,post,guards.length));
+  if(map.plan.hound) guards.push({
+    ...newGuard(map.plan.hound.map(point),null,guards.length),hound:true,lured:0
+  });
   const beams=(map.plan.beams || []).map(newSearchlight);
+  const plates=(map.plan.plates || []).map(newAlarmPlate);
   return {
-    map, guards, beams, observers:[...guards,...beams], index, audio, player:{...point(map.plan.start),step:0,face:-.7,quiet:false},
+    map, guards, beams, plates, observers:[...guards,...beams,...plates], index, audio,
+    player:{...point(map.plan.start),step:0,face:-.7,quiet:false},
     time:0, beat:0, stones:3, loot:0, snuffed:0, alerts:0, doubts:0,
     flying:[], ripples:[], caught:null, escaped:false
   };
@@ -32,6 +37,7 @@ function advanceHeist(s,keys,dt=STEP) {
   landPebbles(s,dt);
   stealRelics(s);
   dispatchKeepers(s);
+  for(const plate of s.plates) tickAlarmPlate(s,plate,dt);
   for(const beam of s.beams) sweepSearchlight(s,beam,dt);
   for (const g of s.guards) updateGuard(s,g,dt);
   const risk = threat(s);

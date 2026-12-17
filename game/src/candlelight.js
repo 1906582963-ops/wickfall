@@ -53,7 +53,7 @@ function illuminate(s,t) {
     ctx.fill(l.fan);
   }
   for(const g of s.guards) {
-    if(g.sentry) continue;
+    if(g.sentry || g.hound) continue;
     ctx.fillStyle=glow(g.x,g.y,91,'#FDB63C70','#CA551000');
     ctx.fill(lightFan(map,g,{half:Math.PI,range:91,short:Infinity},0));
   }
@@ -90,6 +90,18 @@ function patrolTrails(s) {
 
 function renderVisionCone(s,g,t) {
   const {x,y}=g, view=fieldOfView(s.map,g);
+  if(g.hound && !g.lured) {
+    const scent=lightFan(s.map,g,{range:78,short:Infinity,half:Math.PI},0);
+    ctx.save();
+    ctx.fillStyle='#FF89331C';
+    ctx.strokeStyle='#FFC175';
+    ctx.lineWidth=2.7;
+    ctx.setLineDash([5,4]);
+    ctx.lineDashOffset=-t*13;
+    ctx.fill(scent);
+    ctx.stroke(scent);
+    ctx.restore();
+  }
   const lure=g.lamp && !g.noticed && !g.listen;
   const concern=g.noticed || g.listen;
   const tint=g.alarm?'#FF382F':concern?'#FF831F':lure?'#FFCE6B':'#FFC044';

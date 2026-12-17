@@ -50,7 +50,9 @@ function renderHud(s,muted) {
   if(s.time<4 && s.loot===0 && !seen) {
     ctx.save();
     ctx.globalAlpha=clamp(4-s.time,0,1);
-    const objective=s.beams.length?'Dodge the ice beams. Take the key and three relics.':
+    const objective=plan.hound?'Throw a pebble to draw the hound away. Avoid its ring.':
+      s.plates.length?'Blue arrows are safe. Red plates ring the alarm.':
+      s.beams.length?'Dodge the ice beams. Take the key and three relics.':
       s.map.key?'Find the gold key and three relics. Escape unseen.':'Collect three relics. Reach the exit unseen.';
     box(408,609,464,33,'#071220E8','#B29055',1,4);
     letters(objective,640,626,16,PALE);

@@ -50,7 +50,9 @@ function drawGame(app) {
 
 function startGame() {
   const app={mode:'title',focus:0,ledger:[],best:loadPersonalBests(),audio:null,muted:false,state:beginHeist(0)};
-  const still=captureReplay(new URLSearchParams(location.search).get('shot'));
+  const shot=new URLSearchParams(location.search).get('shot');
+  if(shot==='select') navigateMenu(app,'select');
+  const still=captureReplay(shot);
   if(still) {
     app.preview=true;
     app.mode='play';

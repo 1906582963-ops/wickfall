@@ -42,7 +42,7 @@ function dispatchKeepers(s) {
     if (lamp.lit || lamp.owner || s.time - lamp.offAt < .38) continue;
     let shortest = Infinity;
     for (const g of s.guards) {
-      if (g.sentry || g.lamp || g.noticed) continue;
+      if (g.sentry || g.hound || g.lamp || g.noticed) continue;
       const path = routeTo(s.map,g,lamp);
       if (!path.length) continue;
       const travel = path.reduce((d,p,i)=>d+distance(p,path[i-1] || g),0);

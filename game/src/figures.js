@@ -31,6 +31,7 @@ function hoodedThief(p,t,exposed,lit) {
 }
 
 function keeperOrWatch(g,t) {
+  if(g.hound) return lanternHound(g,t);
   const bob = g.moving?Math.sin(g.step*13)*2:0;
   const watch=g.sentry;
   oval(g.x+2,g.y+6,21,17,'#04060BA6');
@@ -72,6 +73,30 @@ function keeperOrWatch(g,t) {
       ring(20,11,5,'#FFF8C6','#FFB72D',1.7);
     }
   });
+}
+
+function lanternHound(g,t) {
+  at(g.x,g.y,g.face,()=>{
+    const stride=g.moving?Math.sin(t*18)*5:0;
+    const tail=Math.sin(t*6)*10;
+    const copper='#E9964C',iron='#262028';
+    oval(0,4,31,16,'#03040795');
+    line([-15,0,-29,tail*.5,-39,tail-4],INK,8);
+    line([-15,0,-29,tail*.5,-39,tail-4],copper,4);
+    for(const d of [-1,1]) for(const side of [-1,1]) {
+      oval(d*(14+stride*side),side*11,8,4,iron,copper,1.8);
+    }
+    oval(-6,0,18,11,iron,INK,3);
+    path([-22,0,-15,-8,5,-11,9,0,5,11,-15,8],iron,copper,2);
+    for(const x of [-12,-6,0]) line([x-3,-6,x,0,x-3,6],copper,1.6);
+    halo(7,0,34,'#FF7624DA');
+    box(4,-12,6,24,'#FFE177',INK,1.5,2);
+    path([11,-8,6,-17,21,-11,31,-5,31,5,21,11,6,17,11,8],iron,INK,4);
+    path([11,-8,6,-17,21,-11,31,-5,31,5,21,11,6,17,11,8],iron,copper,2);
+    for(const d of [-1,1]) line([16,d*7,22,d*4],'#FFF593',3);
+    box(26,-4,7,8,INK,copper,1,2);
+  });
+  if(!g.alarm) tag(g.x,g.y+41,g.lured?'LURED':'HOUND',g.lured?ICE:'#FFB878',78);
 }
 
 function relicShrine(r,i,t) {
@@ -133,7 +158,7 @@ function jadeGate(s,t) {
 
 function guardSignals(s,g,t) {
   const {x,y}=g;
-  if(g.bellUntil>t) tag(x,y+43,'BELL!','#FF8265',74);
+  if(g.bellUntil>t) tag(x,y+43,g.hound?'BARK!':'BELL!','#FF8265',74);
   if (g.alarm && !g.sees) {
     const p=g.last;
     line([x,y,p.x,p.y],'#FF9389B0',1.8,[4,5]);
@@ -143,7 +168,7 @@ function guardSignals(s,g,t) {
       oval(6,0,5,8,'#763A40');
       for (const d of [-1,1]) ring(7,3*d,1.5,'#FFF2DF');
     });
-    if (distance(g,p)>55) tag(p.x,p.y+30,'LAST SEEN','#FFB6A4',93);
+    if (distance(g,p)>55 && distance(s.player,p)>70) tag(p.x,p.y+30,'LAST SEEN','#FFB6A4',93);
   }
   if(g.noticed || g.listen>0 || g.sees) {
     const danger=g.alarm;
