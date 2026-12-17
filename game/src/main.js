@@ -1,4 +1,4 @@
-// Run the fixed-step clock and connect three heists into a campaign.
+// Run the fixed-step clock and connect all manor heists into a campaign.
 'use strict';
 
 function navigateMenu(app,action) {
@@ -10,9 +10,11 @@ function navigateMenu(app,action) {
   }
   if(action==='help') app.back=app.mode==='play'?'pause':app.mode;
   if(action==='start') app.ledger=[];
-  if(action==='next' && current===2) action=app.ledger.filter(Boolean).length===3?'victory':'select';
-  const index=({start:0,I:0,II:1,III:2,restart:current,next:current+1})[action];
+  if(action==='next' && current===MANORS.length-1) action=app.ledger.filter(Boolean).length===MANORS.length?'victory':'select';
+  const choice=MANORS.findIndex(m=>m.numeral===action);
+  const index=choice>=0?choice:({start:0,restart:current,next:current+1})[action];
   if(index!==undefined) {
+    app.preview=false;
     app.state=beginHeist(index,app.audio);
     action='play';
   }
@@ -34,13 +36,7 @@ function stepGame(app,readKeys) {
   advanceHeist(s,readKeys());
   if(s.caught) navigateMenu(app,'lost');
   if(s.escaped) {
-    const result={time:s.time,rating:rating(s),alarms:s.alerts,doubts:s.doubts};
-    app.ledger[s.index]=result;
-    const best=app.best[s.index];
-    if(!best || result.alarms<best.alarms || (result.alarms===best.alarms &&
-      (result.doubts<best.doubts || (result.doubts===best.doubts && result.time<best.time)))) {
-      app.best[s.index]=result;
-    }
+    recordEscape(app,s);
     navigateMenu(app,'clear');
   }
 }
@@ -53,9 +49,10 @@ function drawGame(app) {
 }
 
 function startGame() {
-  const app={mode:'title',focus:0,ledger:[],best:[],audio:null,muted:false,state:beginHeist(0)};
+  const app={mode:'title',focus:0,ledger:[],best:loadPersonalBests(),audio:null,muted:false,state:beginHeist(0)};
   const still=captureReplay(new URLSearchParams(location.search).get('shot'));
   if(still) {
+    app.preview=true;
     app.mode='play';
     app.state=still;
     app.frozen=true;

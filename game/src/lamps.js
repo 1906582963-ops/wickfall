@@ -2,7 +2,15 @@
 'use strict';
 
 function nearestLamp(s) {
-  return s.map.lamps.find(l => distance(s.player,l) <= HEIST.reach && clearLine(s.map,s.player,l));
+  let closest, reach=HEIST.reach;
+  for (const lamp of s.map.lamps) {
+    const d=distance(s.player,lamp);
+    if (d<=reach && clearLine(s.map,s.player,lamp)) {
+      closest=lamp;
+      reach=d;
+    }
+  }
+  return closest;
 }
 
 function kindle(s,lamp) {

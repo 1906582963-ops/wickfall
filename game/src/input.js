@@ -55,8 +55,11 @@ function wireControls(app) {
     const rect=canvas.getBoundingClientRect();
     const x=1280*(e.clientX-rect.left)/rect.width;
     const y=720*(e.clientY-rect.top)/rect.height;
-    const dy=y-menuTop(app.mode), i=Math.floor(dy/54);
-    const button=x>=471 && x<=809 && i>=0 && i<menuOptions(app).length && dy%54<=43;
+    const i=menuOptions(app).findIndex((_,index)=>{
+      const b=menuBounds(app.mode,index);
+      return x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h;
+    });
+    const button=i>=0;
     if(button) app.focus=i;
     const inside=x>=ORIGIN.x && x<=W+ORIGIN.x && y>=ORIGIN.y && y<=H+ORIGIN.y;
     app.aim=inside?{x:x-ORIGIN.x,y:y-ORIGIN.y}:null;

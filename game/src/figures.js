@@ -2,24 +2,31 @@
 'use strict';
 
 function hoodedThief(p,t,exposed,lit) {
-  const rim=exposed?'#FFA74A':'#8AD7FF';
-  halo(p.x,p.y,47,rim+'55');
-  ring(p.x,p.y,24+Math.sin(t*4),null,rim,2);
-  ring(p.x,p.y,28,null,rim+'55');
+  const rim=exposed?'#FFB04A':'#B8F4FF';
+  halo(p.x,p.y,58,exposed?'#FFB04AC0':'#58D9FFA6');
+  ring(p.x,p.y,28+Math.sin(t*4),null,rim,2.6);
+  ring(p.x,p.y,34,null,rim+'88',1.5);
   at(p.x,p.y,p.face,()=>{
-    const tail=Math.sin(t*(p.moving?13:4))*5;
-    const bob=p.moving?2*Math.sin(t*20):0;
-    if (p.quiet) ctx.scale(.94,.9);
-    oval(-2,4,17,16,'#030611AA');
-    for(const d of [-1,1]) oval(d*bob*2,12*d,7,5,'#293F57',INK,2);
-    path([-13,0,-26,4+tail,-39,tail*1.3,-34,-4+tail,-40,-9+tail,-24,-6+tail,-10,-9],'#4596D0',INK,2);
-    line([-12,-6,-23,-2+tail,-32,-4+tail],'#99E2FF',2);
-    oval(-3,0,12,16,'#6294C7',INK,2.5);
-    path([-19,0,-8,-11,4,-13,13,-8,16,0,12,10,3,13,-8,11],exposed?'#FBE8C8':lit?'#F7EAD3':'#EDF5FF',INK,2.6);
-    path([-15,0,-7,8,3,10,-4,4],'#96B5D6');
-    oval(8,0,6,9,'#102036','#6898BD',1.5);
-    for(const d of [-1,1]) oval(10,d*4,1.8,1.25,'#ABEDFF');
-    path([29,-5,37,0,29,5],rim,INK,1.4);
+    const tail=Math.sin(t*(p.moving?13:4))*6;
+    const bob=p.moving?3*Math.sin(t*20):0;
+    path([33,-8,46,0,33,8,36,0],rim,INK,2);
+    if (p.quiet) ctx.scale(.94,.92);
+    oval(-2,4,22,23,'#030611B0');
+    path([-24,-17,-8,-22,9,-17,13,0,9,17,-8,22,-24,17,-20,0],'#397AB6',INK,3);
+    for(const d of [-1,1]) {
+      line([-21,d*16,-9,d*20,6,d*16],rim,2.2);
+      line([-19,d*11,-4,d*7],'#214574',3);
+      oval(10+d*bob,16*d,8,5,'#17273D',INK,3);
+      oval(12+d*bob,16*d,6,4,'#223148',rim,1.5);
+      const k=tail+d*11;
+      path([-11,d*4,-27,k-4,-47,k+tail,-39,k+4,-46,k+9,-28,k+5,-10,d*10],'#49B9FF',INK,2.5);
+      line([-12,d*6,-28,k-1,-39,k+2],'#E1F7FF',1.9);
+    }
+    path([-21,0,-6,-13,9,-14,18,-8,21,0,18,8,9,14,-6,13],exposed?'#FFDB9D':lit?'#FFEBC9':'#F2F8FF',INK,3);
+    path([-19,0,-4,10,10,11,2,6],'#9ABBD5');
+    line([-17,0,0,-2,12,0],'#FFFFFF',2.7);
+    path([10,-11,17,-7,20,0,17,7,10,11,13,0],'#122036');
+    line([8,-11,12,0,8,11],'#69AEE1',2);
   });
 }
 
@@ -28,6 +35,7 @@ function keeperOrWatch(g,t) {
   const watch=g.sentry;
   oval(g.x+2,g.y+6,21,17,'#04060BA6');
   at(g.x,g.y,g.face,()=>{
+    if(watch) ctx.scale(1.12,1.12);
     if (g.repair>0) ctx.scale(.88,.94);
     for (const d of [-1,1]) oval(3+bob*d*2,12*d,10,5,'#432D24',INK,2);
     if (watch) {
@@ -50,6 +58,9 @@ function keeperOrWatch(g,t) {
       path([3,-10,11,-7,14,0,11,7,3,10],'#111E30');
       line([-12,0,12,0],'#F0DCB2',4);
       line([-10,0,-18,0],'#CADBFA',6);
+      line([-12,-16,-6,-12,-12,-8],PALE,2);
+      path([6,-21,10,-25,15,-24,19,-17,7,-15],'#FFD56B',INK,1.8);
+      ring(14,-16,2,PALE,INK);
     } else {
       ring(0,0,13,'#421D29',INK,2);
       ring(0,0,10,'#8C2D38','#FFCF69',2.4);
@@ -87,7 +98,7 @@ function relicShrine(r,i,t) {
 }
 
 function jadeGate(s,t) {
-  const open = s.loot===3;
+  const open=gateUnlocked(s), locked=s.map.key && !s.map.key.taken;
   const {x,y}=s.map.exit;
   const sign=y<200?1:-1;
   const edge=open?JADE:'#DEBA76';
@@ -95,7 +106,13 @@ function jadeGate(s,t) {
   at(x,y,0,()=>{
     box(-36,-30,72,58,'#232C39',INK,3,8);
     box(-31,-25,62,50,open?'#10534D':'#0D2226',edge,2.4,6);
-    if(!open) {
+    if (locked) {
+      for(let i=-2;i<=2;i++) box(i*12-3,-23,6,46,'#E9BC5A',INK,1.5);
+      ring(0,0,18,'#684421',INK,2);
+      ring(0,0,15,'#FFE48C','#AF7523',2);
+      ring(0,-4,5,INK);
+      path([-2,-3,2,-3,5,9,-5,9],INK);
+    } else if(!open) {
       for(let i=-2;i<=2;i++) box(i*11-3,-23,6,46,'#53616E',INK,1.4);
       box(-28,-8,56,16,'#1B2634',INK,2);
       for(let i=0;i<3;i++) gem((i-1)*17,0,6,s.loot>i?JADE:'#232735',edge,1.5);
@@ -108,7 +125,7 @@ function jadeGate(s,t) {
     }
     for(const d of [-1,1]) {
       box(d*36-5,-29,10,58,'#606A73',INK,2,2);
-      gem(d*36,0,7,JADE,'#172537',2);
+      gem(d*36,0,7,locked?GOLD:JADE,'#172537',2);
     }
     line([-28,25*sign,28,25*sign],JADE,3);
   });
@@ -116,6 +133,7 @@ function jadeGate(s,t) {
 
 function guardSignals(s,g,t) {
   const {x,y}=g;
+  if(g.bellUntil>t) tag(x,y+43,'BELL!','#FF8265',74);
   if (g.alarm && !g.sees) {
     const p=g.last;
     line([x,y,p.x,p.y],'#FF9389B0',1.8,[4,5]);

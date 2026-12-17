@@ -6,14 +6,15 @@ const ORIGIN = {x:40,y:91};
 function soundWaves(s) {
   for(const r of s.ripples) {
     const v=r.age/r.duration, boot=r.kind==='boot';
-    const accent=({boot:GOLD,run:ICE,stone:PALE,smoke:ICE,loot:JADE,spark:GOLD})[r.kind];
+    const accent=({boot:GOLD,run:ICE,stone:PALE,smoke:ICE,loot:JADE,spark:GOLD,bell:'#FF7258',key:GOLD,refill:PALE})[r.kind];
     ctx.save();
     ctx.globalAlpha=(1-v)*(boot?.72:.92);
     if (!boot) ctx.setLineDash([5,6]);
     ring(r.x,r.y,5+v*r.radius,null,accent,1.7);
     ring(r.x,r.y,3+v*r.radius*.66,null,accent,1);
     ctx.setLineDash([]);
-    if(r.kind==='loot' || r.kind==='stone') tag(r.x,r.y-18-v*30,r.kind==='loot'?'+1 RELIC':'CLINK',accent,85);
+    const caption={loot:'+1 RELIC',stone:'CLINK',key:'+1 KEY',refill:'+1 PEBBLE'}[r.kind];
+    if(caption) tag(r.x,r.y-27-v*35,caption,accent,90);
     if(r.kind==='spark' || r.kind==='smoke' || r.kind==='loot') {
       for(let i=0;i<8;i++) star(r.x+Math.cos(i*2.4)*v*r.radius,r.y+Math.sin(i*2.4)*v*r.radius-13*v,4,accent);
     }
@@ -27,10 +28,10 @@ function soundWaves(s) {
   }
 }
 
-function manorFrame() {
-  box(22,73,1236,596,'#1C2637','#080A10',3,4);
-  box(25,76,1230,590,null,'#455570',2);
-  box(32,83,1216,576,'#12192A','#8F7045',1.4);
+function manorFrame(theme) {
+  box(22,73,1236,596,theme.frame,'#080A10',3,4);
+  box(25,76,1230,590,null,theme.edge,2);
+  box(32,83,1216,576,theme.cap,theme.trim,1.4);
   for (const x of [31,1249]) for(let y=82;y<666;y+=72) gem(x,y,5,'#B1854B',INK);
   for(const x of [171,519,764,1102]) {
     box(x-40,77,80,12,'#7697C8','#0A0C17',3);
@@ -41,19 +42,23 @@ function manorFrame() {
 
 function renderManor(s,t,aim) {
   const risk=threat(s);
-  box(0,0,1280,720,'#080D17');
-  manorFrame();
+  const theme=WING_THEME[s.index];
+  box(0,0,1280,720,theme.back);
+  manorFrame(theme);
   at(ORIGIN.x,ORIGIN.y,0,()=>{
     box(0,0,W,H,INK);
     ctx.clip();
     ctx.lineJoin='round';
     illuminate(s,t);
     patrolTrails(s);
+    for(const b of s.beams) castSearchlight(s.map,b,t);
     for(const g of s.guards) renderVisionCone(s,g,t);
     ctx.drawImage(s.map.masonry,0,0);
     soundWaves(s);
     jadeGate(s,t);
     for(const l of s.map.lamps) sconce(l,t);
+    for(const b of s.beams) clockworkTurret(b,t);
+    drawPickups(s,t);
     s.map.relics.forEach((r,i)=>relicShrine(r,i,t));
     for(const g of s.guards) {
       if (g.lamp && !g.noticed && !g.listen && !g.repair) {
@@ -72,8 +77,9 @@ function renderManor(s,t,aim) {
     for(const b of s.map.veils) velvetVeil(b,b===veil || s.guards.some(g=>inCurtain(s.map,g)===b));
     for(const g of s.guards) guardSignals(s,g,t);
     const gate=s.map.exit;
-    const gateLabel=s.loot<3?'EXIT  ·  '+s.loot+'/3':risk.hot||risk.seen?'LOSE SIGHT':'EXIT OPEN';
-    tag(gate.x,gate.y+(gate.y<200?40:-42),gateLabel,JADE,112);
+    const locked=s.map.key && !s.map.key.taken;
+    const gateLabel=locked?'EXIT · KEY NEEDED':s.loot<3?'EXIT  ·  '+s.loot+'/3':risk.hot||risk.seen?'LOSE SIGHT':'EXIT OPEN';
+    tag(gate.x,gate.y+(gate.y<200?40:-42),gateLabel,locked?'#FFE079':JADE,locked?146:112);
     const lamp=nearestLamp(s);
     const p=s.player;
     if(lamp) tag(lamp.x,lamp.y<60||p.y<lamp.y?lamp.y+40:lamp.y-38,lamp.lit?'E  ·  SNUFF':'E  ·  RELIGHT',lamp.lit?PALE:ICE);

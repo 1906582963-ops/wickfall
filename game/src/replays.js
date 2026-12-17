@@ -44,9 +44,13 @@ const GALLERY_ROUTE = [
 const VAULT_ROUTE = [
   560,[75,297,1],[224,264],[246,245],'E',[197,245,1],[178,155],[97,146],[41,116],
   'E',[58,50],[121,137],[172,154],[182,151],[183,45],[288,41],[334,55],[337,125],
-  [381,146],[375,210],[435,218],{stone:[570,213]},[489,268,1],[508,408],[563,472],
+  [381,146],[375,210],[435,218],{stone:[570,213]},[489,268,1],[508,408],60,[563,472],
   'E',[768,425],'E',[728,337],[868,339],'E',[975,379],[983,490],'E',[1108,497],
   [1163,334],'E',[1077,256],[1093,159]
+];
+
+const OBSERVATORY_ROUTE = [
+  480,[161,328],[160,137],[62,55],[265,129],'E',[345,93],[467,158]
 ];
 
 function captureReplay(name) {
@@ -56,8 +60,10 @@ function captureReplay(name) {
       140,[369,213],'E',[751,344],'E',[857,319],[937,306],[956,213],'E',
       [1020,212,1],[1101,126],{stone:[899,133]},31
     ]);
-    case 'alert': return replayHeist(1,[...GALLERY_ROUTE,[990,229],96]);
+    case 'alert': return replayHeist(1,[...GALLERY_ROUTE.slice(0,7),450,...GALLERY_ROUTE.slice(8),
+      [990,229],29,{stone:[1160,223]},35]);
     case 'vault': return replayHeist(2,VAULT_ROUTE);
+    case 'observatory': return replayHeist(3,OBSERVATORY_ROUTE);
     default: return null;
   }
 }

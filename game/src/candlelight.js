@@ -33,10 +33,11 @@ function illuminate(s,t) {
   const {map}=s;
   if (!map.floor) cacheManor(map);
   ctx.drawImage(map.floor,0,0);
-  box(0,0,W,H,'#07163199');
+  const theme=WING_THEME[map.index];
+  box(0,0,W,H,theme.shade);
   for(const room of map.rooms) {
     if (room.lamp?.lit) continue;
-    box(room.x,room.y,room.w,room.h,'#081D3BA0');
+    box(room.x,room.y,room.w,room.h,theme.dark);
     for(let k=0;k<room.w+room.h;k+=10) {
       const x=room.x+k, y=room.y;
       line([Math.min(x,room.x+room.w),y+Math.max(0,k-room.w),x-Math.min(room.h,k),y+Math.min(room.h,k)],'#87CAFF0A');
@@ -48,7 +49,7 @@ function illuminate(s,t) {
     if (!l.lit) continue;
     const f=Math.sin(t*5+l.x)+.5*Math.sin(t*13+l.y);
     const bloom=l.flash===undefined ? 0 : Math.max(0,1-(s.time-l.flash)/.37);
-    ctx.fillStyle=glow(l.x,l.y,210+f*5+bloom*18,'#FFB743A9','#AA4D1300','#D66C193F');
+    ctx.fillStyle=glow(l.x,l.y,210+f*5+bloom*18,theme.fire+'A9',theme.pool+'00',theme.pool+'53');
     ctx.fill(l.fan);
   }
   for(const g of s.guards) {
@@ -62,6 +63,15 @@ function illuminate(s,t) {
 function patrolTrails(s) {
   for (const g of s.guards) {
     if (g.sentry) {
+      const [a,b]=g.rail;
+      at(a.x,a.y,bearing(a,b),()=>{
+        const length=distance(a,b);
+        for(const side of [-3,3]) line([0,side,length,side],'#D8AC5EA8',1.6);
+        for(const x of [0,length]) {
+          ring(x,0,8,'#382816','#DBAF63',2);
+          gem(x,0,4,GOLD);
+        }
+      });
       ring(g.x,g.y,27,null,'#DDAD6688',1.5);
       for(let a=0;a<TAU;a+=TAU/8) gem(g.x+Math.cos(a)*27,g.y+Math.sin(a)*27,3,'#BE955D');
     } else {

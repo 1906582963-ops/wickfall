@@ -1,12 +1,47 @@
 'use strict';
 
+const WING_THEME = [
+  {back:'#070B14',frame:'#1C2637',trim:'#8F7045',sky:'#98C9FF52',floor:'#463527',rug:'#633529',
+    cap:'#171C26',drop:'#222938',edge:'#45526B',shade:'#08163094',dark:'#081D3B9E',fire:'#FFBE4A',pool:'#C86818'},
+  {back:'#120712',frame:'#2B1628',trim:'#C47B96',sky:'#F09AD458',floor:'#562542',rug:'#C31B61',
+    cap:'#241424',drop:'#361E34',edge:'#7A4668',shade:'#210A2278',dark:'#280C2B9E',fire:'#FFA06A',pool:'#CE366C'},
+  {back:'#06110E',frame:'#122822',trim:'#7DA37E',sky:'#7CE8BA50',floor:'#235546',rug:'#2C8260',
+    cap:'#10221E',drop:'#19342D',edge:'#467866',shade:'#06201885',dark:'#06291FA0',fire:'#D6F06B',pool:'#4BA862'},
+  {back:'#070918',frame:'#171C36',trim:'#8EA4D8',sky:'#CBEBFF66',floor:'#283362',rug:'#333C6B',
+    cap:'#141830',drop:'#20274A',edge:'#6278B0',shade:'#0A0E2A78',dark:'#0B1236A0',fire:'#F6DE92',pool:'#6E86C8'}
+];
+
+function observatoryDome(rnd) {
+  const silver='#B8D0F8A6';
+  for(let i=0;i<210;i++) star(rnd()*W,rnd()*H,1+rnd()*3,'#C7DDF787');
+  at(600,278,0,()=>{
+    ring(0,0,152,'#35447BD9',silver,2);
+    for(const r of [118,128,146,212,221]) ring(0,0,r,null,silver,r===128?2:1);
+    for(let k=0;k<72;k++) {
+      line([130,0,k%3?137:144,0],silver,k%3?1:2);
+      if(k%9===0) {
+        const r=k%18===0?114:74;
+        path([0,0,25,-16,r,0,25,16],'#192657','#97BCEA',1.5);
+        path([0,0,25,-16,r,0],'#9AAEE590');
+        gem(148,0,6,'#CEDFFF','#6D8DC9');
+      }
+      ctx.rotate(TAU/72);
+    }
+    for(let i=0;i<3;i++) {
+      oval(0,0,176,72,null,'#E9C78D88',2);
+      ctx.rotate(TAU/3);
+    }
+  });
+}
+
 // Each wing has its own floor, woven borders and heraldic centrepiece.
 function layFloor(map) {
   let seed = 327;
   const rnd = () => (seed=seed*16807%2147483647)/2147483647;
   const wing = map.index;
-  const tile = wing===1 ? 42 : 68, rise = [17,42,34][wing];
-  box(0,0,W,H,['#3B3128','#3E3539','#25303E'][wing]);
+  const colors=WING_THEME[wing];
+  const tile = wing===1 ? 42 : 68, rise = [17,42,34,68][wing];
+  box(0,0,W,H,colors.floor);
   for (let y=0; y<H; y+=rise) {
     for (let x=wing===1?0:-(y/rise%2)*34; x<W; x+=tile) {
       const light = wing===1 ? ((x+y)/42)%2===0 : rnd()>.48;
@@ -16,24 +51,30 @@ function layFloor(map) {
           const v=y+3+rnd()*11;
           line([x+2+rnd()*13,v,x+37,v-1,x+63,v],'#26170E44');
         }
-      } else if (wing===1) gem(x,y,4,'#171729','#CA99734A');
-      else box(x+2,y+2,tile-4,rise-4,null,'#AAAFBA18');
+      } else if (wing===1) {
+        gem(x+21,y+21,21,light?'#B94E8038':'#24122A3C','#F0A2C028');
+        gem(x,y,4,'#171729','#CA99736C');
+      } else if(wing===2) {
+        box(x+2,y+2,tile-4,rise-4,null,'#74B59A52');
+        for (const d of [7,61]) ring(x+d,y+7,1.5,'#C7AA6699');
+      } else line([x,y,x+tile,y+rise],'#8BA8E828');
     }
   }
-  for (let i=0;i<12;i++) {
+  for (let i=0;i<map.rooms.length;i++) {
     const room=map.rooms[i];
     const {x,y,w,h} = room;
     box(x+14,y+14,w-28,h-28,null,'#B39B7039',1);
     if ([1,4,6,9,11].includes((i+wing*3)%12)) {
-      at(x+w/2,y+h/2,0,()=>weaveRunner([112,138,104][wing],h*.28,wing));
+      at(x+w/2,y+h/2,0,()=>weaveRunner([112,139,119,136][wing],h*.28,wing));
     }
-    if (i<4) {
-      const bx = x + [131,179,124,162][i];
-      path([bx-35,0,bx+35,0,bx-54,145,bx-148,145],glow(bx,0,161,'#98C9FF52','#78B6F400'));
+    if (y===0) {
+      const bx = x + w*.51;
+      path([bx-35,0,bx+35,0,bx-54,145,bx-148,145],glow(bx,0,161,colors.sky,'#78B6F400'));
       for (let k=-1;k<=1;k++) line([bx+20*k,0,bx+24*k-80,119],'#0C15282E',4);
       line([bx-69,45,bx+12,45],'#0C15282E',4);
     }
   }
+  if(wing===3) observatoryDome(rnd);
   const paper=ctx.getImageData(0,0,W,H);
   for (let n=0;n<paper.data.length;n+=4) {
     const dust=(rnd()-.5)*13;
@@ -44,7 +85,7 @@ function layFloor(map) {
 
 function weaveRunner(w,h,index) {
   for (const d of [-1,1]) for (let y=-h+1;y<h;y+=4) line([w*d,y,(w+5)*d,y],'#BC955A92',2);
-  box(-w,-h,w*2,h*2,['#59332C','#962144','#6B552B'][index],'#16121B',2);
+  box(-w,-h,w*2,h*2,WING_THEME[index].rug,'#16121B',2);
   for (const p of [4,8,13]) box(-w+p,-h+p,2*w-p*2,2*h-p*2,null,'#D5AB6D8C',1);
   for (let x=-w+15;x<w-8;x+=12) for (const d of [-1,1]) gem(x,d*(h-6),2,'#D4AB75');
   for (const d of [-1,1]) {
@@ -60,11 +101,11 @@ function weaveRunner(w,h,index) {
   });
 }
 
-function renderWall(b) {
+function renderWall(b,colors) {
   const {x,y,w,h}=b;
-  box(x,y+6,w,h,'#222938',INK,3,2);
-  box(x,y,w,h,'#171C26',INK,2,2);
-  box(x+2,y+2,w-4,h-4,null,'#45526B',1.6,1);
+  box(x,y+6,w,h,colors.drop,INK,3,2);
+  box(x,y,w,h,colors.cap,INK,2,2);
+  box(x+2,y+2,w-4,h-4,null,colors.edge,1.6,1);
   box(x+5,y+5,w-10,h-10,null,'#080E19',1);
   const v = w===22;
   const long = v?h:w;
@@ -134,7 +175,7 @@ function drawMasonry(map) {
   for(const b of map.blocks) {
     const {x,y,w,h,kind}=b;
     box(x-3,y+3,w+8,h+9,'#02061191',null,0,5);
-    if(kind==='wall') renderWall(b);
+    if(kind==='wall') renderWall(b,WING_THEME[map.index]);
     else at(x+w/2,y+h/2,h>w?Math.PI/2:0,kind==='crate'?oakCrate:kind==='pillar'?pillar:foldingScreen);
   }
 }

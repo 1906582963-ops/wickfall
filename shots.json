@@ -1,6 +1,6 @@
 [
   { "name": "01-cover.jpg", "query": "?shot=cover" },
-  { "name": "02-snuff-lure.jpg", "query": "?shot=snuff" },
-  { "name": "03-alert-recover.jpg", "query": "?shot=alert" },
-  { "name": "04-vault-escape.jpg", "query": "?shot=vault" }
+  { "name": "02-gallery-alert.jpg", "query": "?shot=alert" },
+  { "name": "03-vault-escape.jpg", "query": "?shot=vault" },
+  { "name": "04-observatory-new.jpg", "query": "?shot=observatory" }
 ]

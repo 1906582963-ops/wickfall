@@ -11,8 +11,8 @@ function moveThief(s,keys,dt) {
   p.face = Math.atan2(keys.y,keys.x);
   const x = p.x+speed*keys.x, y = p.y+speed*keys.y;
   const old = position(p);
-  if (walkable(s.map,x,p.y)) p.x = x;
-  if (walkable(s.map,p.x,y)) p.y = y;
+  if (canEnter(s.map,x,p.y)) p.x = x;
+  if (canEnter(s.map,p.x,y)) p.y = y;
   p.moving = distance(old,p) > .001;
   if (!p.moving) return;
   p.step -= dt;
@@ -21,6 +21,11 @@ function moveThief(s,keys,dt) {
     sound(s,p.quiet?'brush':'step',p);
     if (!p.quiet) hearNoise(s,p,'run',HEIST.footfall);
   }
+}
+
+function canEnter(map,x,y) {
+  if (map.key && !map.key.taken && Math.abs(x-map.exit.x)<44 && Math.abs(y-map.exit.y)<35) return false;
+  return walkable(map,x,y);
 }
 
 function stoneLanding(map,p,target) {
@@ -52,13 +57,32 @@ function landPebbles(s,dt) {
   s.flying = s.flying.filter(shot=>shot.age<shot.duration);
 }
 
+function gateUnlocked(s) {
+  return s.loot===3 && (!s.map.key || s.map.key.taken);
+}
+
 function stealRelics(s) {
+  const before=gateUnlocked(s);
+  const close=p=>distance(s.player,p)<=HEIST.grab && clearLine(s.map,s.player,p);
+  const key=s.map.key;
+  if(key && !key.taken && close(key)) {
+    key.taken=true;
+    ripple(s,key,'key',55);
+    sound(s,'key',key);
+  }
+  for(const cache of s.map.caches) {
+    if(cache.used || s.stones>=3 || !close(cache)) continue;
+    cache.used=true;
+    s.stones++;
+    sound(s,'clink',cache);
+    ripple(s,cache,'refill',38);
+  }
   for (const r of s.map.relics) {
-    if (r.stolen || distance(s.player,r)>HEIST.grab || !clearLine(s.map,s.player,r)) continue;
+    if (r.stolen || !close(r)) continue;
     r.stolen = true;
     s.loot++;
     ripple(s,r,'loot',58);
     sound(s,'chime',r);
-    if (s.loot===3) sound(s,'unlock',s.map.exit);
   }
+  if (!before && gateUnlocked(s)) sound(s,'unlock',s.map.exit);
 }

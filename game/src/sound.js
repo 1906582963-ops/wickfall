@@ -22,7 +22,7 @@ function createAmbience() {
 function sound(s,kind,at) {
   if (!s.audio) return;
   const {ac,bus,air} = s.audio;
-  const local = ['boot','clink','flint','flame','snuff'].includes(kind);
+  const local = ['boot','clink','flint','flame','snuff','bell'].includes(kind);
   const d = local ? distance(s.player,at) : 0;
   const level = 1/(1+(d/180)**2);
   if (kind==='boot' && d>510) return;
@@ -62,9 +62,13 @@ function sound(s,kind,at) {
       note(1850,1640,.16,.083,0,'triangle'); note(2300,2100,.1,.104,.063,'triangle'); break;
     case 'toss': note(580,1350,.18,.21,0,'noise'); break;
     case 'notice': note(364,755,.065,.5,0,'triangle'); break;
+    case 'bell':
+      for (const gap of [0,.27]) for(const h of [580,876,1182,1675]) note(h,h*.996,.17,1.3,gap);
+      break;
     case 'alarm': for (const h of [130,138,260]) note(h,h*.91,.14,.7,0,'triangle'); break;
     case 'pulse': note(76,42,.25,.19); note(65,44,.15,.22,.18); break;
     case 'chime': [587,880,1480].forEach((h,i)=>note(h,h,.15,.8,i*.08)); break;
+    case 'key': note(2400,2260,.09,.21); note(3100,2910,.085,.29,.08); break;
     case 'unlock': note(156,72,.35,.32,.3,'noise');
       [294,440,659].forEach(h=>note(h,h,.1,1.65,.46,'triangle')); break;
   }

@@ -2,7 +2,10 @@
 'use strict';
 
 const inCurtain = (map,p) => map.veils.find(b => p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h);
-const inShadow = (map,p) => !map.rooms[roomAt(p)].lamp?.lit;
+function inShadow(map,p) {
+  const room=map.plan.districts ? map.rooms.find(r=>p.x>=r.x && p.y>=r.y && p.x<r.x+r.w && p.y<r.y+r.h) : map.rooms[roomAt(p)];
+  return !room?.lamp?.lit;
+}
 
 function fieldOfView(map,g) {
   const short = g.sentry ? 48 : 86;
@@ -59,6 +62,7 @@ function trackSuspicion(s,g,dt) {
       g.alarm = true;
       s.alerts++;
       sound(s,'alarm',g);
+      if(g.sentry) ringWatchBell(s,g,p);
     }
     if (g.alarm && d < 26) s.caught = g.sentry ? 'Nightwatch' : 'Lampkeeper';
   } else {
@@ -72,10 +76,11 @@ function trackSuspicion(s,g,dt) {
 }
 
 function threat(s) {
-  const hot = s.guards.some(g=>g.alarm);
-  const seen = s.guards.some(g=>g.sees);
-  const uneasy = s.guards.some(g=>g.noticed || g.listen>0);
-  const amount = Math.max(...s.guards.map(g=>Math.max(g.meter,g.noticed ? .35*g.memory/HEIST.search : 0)));
+  const observers=s.observers;
+  const hot = observers.some(g=>g.alarm);
+  const seen = observers.some(g=>g.sees);
+  const uneasy = observers.some(g=>g.noticed || g.listen>0);
+  const amount = Math.max(...observers.map(g=>Math.max(g.meter,g.noticed ? .35*g.memory/HEIST.search : 0)));
   const label = hot ? (seen ? 'Alert' : 'Recovering') :
     seen ? (uneasy ? 'Suspicious' : 'Exposed') : uneasy ? 'Searching' : amount>0 ? 'Caution' : 'Hidden';
   return {hot,seen,amount,label};

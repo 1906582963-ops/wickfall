@@ -13,6 +13,11 @@ function renderHud(s,muted) {
   ring(224,54,7,null,count?ICE:'#8597AB',1.6);
   line([219,59,229,49],count?ICE:'#8597AB',1.8);
   letters('SNUFFED  '+count+'/'+lamps.length,240,54,14,GOLD,'left',SANS,1);
+  if (s.map.key) {
+    const tint=s.map.key.taken?'#FFE07D':'#B1BDD1';
+    keyGlyph(385,52,.52,tint);
+    letters('KEY '+(s.map.key.taken?'1':'0')+'/1',404,54,13,tint,'left',SANS,.5);
+  }
   box(475,14,330,46,'#101A29',accent+'88',1.4,5);
   if(label==='Hidden') {
     ring(502,37,10,accent);
@@ -45,8 +50,10 @@ function renderHud(s,muted) {
   if(s.time<4 && s.loot===0 && !seen) {
     ctx.save();
     ctx.globalAlpha=clamp(4-s.time,0,1);
-    box(454,609,372,33,'#071220E8','#B29055',1,4);
-    letters('Collect three relics. Reach the exit unseen.',640,626,16,PALE);
+    const objective=s.beams.length?'Dodge the ice beams. Take the key and three relics.':
+      s.map.key?'Find the gold key and three relics. Escape unseen.':'Collect three relics. Reach the exit unseen.';
+    box(408,609,464,33,'#071220E8','#B29055',1,4);
+    letters(objective,640,626,16,PALE);
     ctx.restore();
   }
 }

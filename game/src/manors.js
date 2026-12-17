@@ -1,11 +1,12 @@
 'use strict';
 
-// Each plan has twelve bays. A door's centre can shift within its partition.
-// Zero omits the partition entirely, joining bays into a longer gallery.
+// In the first three wings, zero omits a partition. The final wing has
+// freestanding walls around an open rotunda and its own lighting districts.
 const MANORS = [
   {
     name: 'The Briar Hall', numeral: 'I',
     start: [73,491], exit:[1138,39],
+    caches:[[595,237],[847,521]],
     northSouth: [[100,275,462],[70,0,490],[112,294,435]],
     eastWest: [[90,493,730,1085],[208,390,813,1004]],
     lamps: [[33,99],[430,36],[840,45],[968,147],[142,339],[517,211],[873,337],[1064,519],[355,412]],
@@ -21,11 +22,12 @@ const MANORS = [
       [[848,436],[648,436],[648,514],[848,514]],
       [[1035,473],[1136,473],[1136,264],[1035,264]]
     ],
-    posts: [[799,209,2.08],[1102,118,3.34]]
+    posts: [[799,209,2.08,726,209],[1082,136,3.34,1168,136]]
   },
   {
     name: 'The Velvet Gallery', numeral: 'II',
     start:[47,280], exit:[1138,515],
+    caches:[[225,146],[636,344]],
     northSouth:[[122,315,440],[70,252,485],[0,316,483]],
     eastWest:[[97,482,802,1000],[214,419,704,1086]],
     lamps:[[245,37],[333,122],[678,35],[1160,130],[369,213],[751,344],[956,213],[51,513],[550,520],[871,421],[1161,416]],
@@ -42,11 +44,12 @@ const MANORS = [
       [[475,501],[475,430],[254,430],[254,501]],
       [[969,439],[737,439],[737,488],[969,488]]
     ],
-    posts:[[806,276,2.78],[1125,346,2.54]]
+    posts:[[806,276,2.78,734,276],[1125,346,2.54,1053,346]]
   },
   {
     name:'The Wax Vault', numeral:'III',
     start:[79,500], exit:[1135,40],
+    caches:[[225,504],[680,67]],key:[732,382],
     northSouth:[[63,283,479],[116,314,425],[78,225,484]],
     eastWest:[[217,371,785,1090],[101,515,714,980]],
     lamps:[[38,124],[535,35],[668,142],[963,38],[261,214],[335,338],[865,342],[1165,330],[156,522],[565,510],[770,427],[984,516]],
@@ -63,7 +66,41 @@ const MANORS = [
       [[1084,285],[1084,222],[769,222],[769,302]],
       [[1091,470],[926,470],[926,516],[1091,516]]
     ],
-    posts:[[519,211,2.03],[715,525,-1.9]]
+    posts:[[504,211,2.03,576,211],[715,525,-1.9,788,525]]
+  },
+  {
+    name:'The Glass Observatory',numeral:'IV',
+    start:[67,484],exit:[1134,45],
+    caches:[[347,278],[978,529]],key:[600,276],
+    walls:[
+      [0,359,130,22],[212,359,105,22],[295,381,22,91],
+      [0,165,118,22],[212,165,105,22],[295,84,22,81],
+      [884,90,22,75],[884,165,98,22],[1072,165,128,22],
+      [884,359,98,22],[1072,359,128,22],[884,381,22,91],
+      [427,107,101,22],[672,107,101,22],
+      [427,432,101,22],[672,432,101,22],
+      [238,237,22,81],[940,237,22,81]
+    ],
+    districts:[[0,0,306,176],[0,176,306,194],[0,370,306,190],
+      [306,0,589,118],[306,118,589,325],[306,443,589,117],
+      [895,0,305,176],[895,176,305,194],[895,370,305,190]],
+    lamps:[[265,129],[38,273],[252,415],[461,42],[599,400],[737,516],[926,44],[1152,289],[933,401]],
+    relics:[[62,55],[601,502],[1140,490]],
+    crates:[[127,442],[176,442],[168,73],[1077,249],[1051,465],[369,503]],
+    pillars:[[387,153],[813,153],[387,402],[813,402],[490,203],[710,203],[490,353],[710,353],[114,275],[1015,92]],
+    screens:[[159,227,0],[807,50,1],[1051,324,0],[963,454,1]],
+    curtains:[[83,119],[246,523],[591,156],[1141,401],[935,125]],
+    // Lens location, resting bearing, sweep amplitude, period and phase.
+    beams:[[276,277,0,.72,7.8,0],[924,277,Math.PI,.75,9.2,1.15],[600,32,Math.PI/2,.87,6.5,2.6]],
+    patrols:[
+      [[244,42],[82,42],[82,80],[82,42],[244,42],[244,82]],
+      [[59,323],[201,323],[201,279],[154,279],[154,323]],
+      [[401,64],[555,64],[555,33],[401,33]],
+      [[433,506],[679,506],[679,479],[433,479]],
+      [[1094,519],[1157,519],[1157,437],[1094,437]],
+      [[1135,224],[978,224],[978,290],[1135,290]]
+    ],
+    posts:[[417,325,-.66,417,238],[797,237,2.45,797,325]]
   }
 ];
 
@@ -82,9 +119,10 @@ function constructManor(index) {
         : {kind:'wall', x:x+start,y:y-11,w:end-start,h:22});
     }
   }
-  plan.northSouth.forEach((doors,i) => doors.forEach((door,j) =>
+  for(const [x,y,w,h] of plan.walls || []) blocks.push({kind:'wall',x,y,w,h});
+  plan.northSouth?.forEach((doors,i) => doors.forEach((door,j) =>
     partition(300*(i+1),cuts[j],cuts[j+1]-cuts[j],door,true)));
-  plan.eastWest.forEach((doors,j) => doors.forEach((door,i) =>
+  plan.eastWest?.forEach((doors,j) => doors.forEach((door,i) =>
     partition(300*i,cuts[j+1],300,door,false)));
   const prop = (kind,x,y,w,h) => ({kind,x:x-w/2,y:y-h/2,w,h});
   for (const [x,y] of plan.crates) blocks.push(prop('crate',x,y,47,47));
@@ -92,12 +130,16 @@ function constructManor(index) {
   for (const [x,y,v] of plan.screens) blocks.push(prop('screen',x,y,v?17:79,v?79:17));
   for (const [x,y,height=30] of plan.curtains) veils.push(prop('curtain',x,y,83,height));
   const lamps = plan.lamps.map(xy => ({...point(xy),lit:true,offAt:-10,owner:null}));
-  for (let i=0; i<12; i++) {
+  if(plan.districts) {
+    for(const [x,y,w,h] of plan.districts) rooms.push({x,y,w,h,lamp:lamps[rooms.length]});
+  } else for (let i=0; i<12; i++) {
     const row = Math.floor(i/4);
     rooms.push({x:300*(i%4),y:cuts[row],w:300,h:cuts[row+1]-cuts[row],
       lamp:lamps.find(l => roomAt(l)===i)});
   }
   const map = {index,plan,blocks,veils,rooms,lamps,exit:point(plan.exit),relics:plan.relics.map(point)};
+  map.key=plan.key ? point(plan.key) : null;
+  map.caches=plan.caches.map(point);
   buildNavigation(map);
   return map;
 }

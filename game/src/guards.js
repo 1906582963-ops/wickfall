@@ -7,16 +7,34 @@ function newGuard(route,post,id) {
   const face = sentry ? post[2] : bearing(home,route[1]);
   return {
     ...home, route, sentry, id, face, base:face, waypoint:1,
+    rail:sentry?[home,point(post.slice(3))]:null, postWait:1.1,
     step:id*.067, wait:0, path:[], goal:null, lamp:null, repair:0,
     meter:0, alarm:false, noticed:false, sees:false, memory:0, last:null,
     listen:0, source:null, moving:false
   };
 }
 
+function ringWatchBell(s,watch,location) {
+  watch.bellUntil=s.time+2.6;
+  sound(s,'bell',watch);
+  ripple(s,watch,'bell',250);
+  // Send a roaming keeper to the sighting, even beyond hearing distance.
+  let backup=null;
+  for(const g of s.guards) {
+    if(g.sentry || g.repair || g.noticed || g.sees) continue;
+    if(!backup || distance(g,location)<distance(backup,location)) backup=g;
+  }
+  if(backup) {
+    backup.source=position(location);
+    backup.listen=5;
+    backup.calledUntil=s.time+2;
+  }
+}
+
 function hearNoise(s,source,kind,radius) {
   ripple(s,source,kind,radius);
   for (const g of s.guards) {
-    if (g.noticed || g.sees || g.repair>0) continue;
+    if (g.noticed || g.sees || g.repair>0 || g.calledUntil>s.time) continue;
     const falloff = clearLine(s.map,g,source) ? 1 : .66;
     if (distance(g,source) > radius * falloff) continue;
     g.source = position(source);
@@ -56,7 +74,25 @@ function approach(s,g,goal,speed,dt) {
 
 function patrol(s,g,dt) {
   if (g.sentry) {
-    g.face = g.base + Math.sin(.92*s.time+g.id)*1.03;
+    turnTo(g,g.base + Math.sin(.92*s.time+g.id)*1.03,dt);
+    g.postWait-=dt;
+    if(g.postWait>0) return;
+    const end=g.rail[g.waypoint], remaining=distance(g,end);
+    if (remaining<.01) {
+      g.waypoint=1-g.waypoint;
+      g.postWait=1.1;
+      return;
+    }
+    const step=Math.min(1,dt*31/remaining);
+    g.x+=(end.x-g.x)*step;
+    g.y+=(end.y-g.y)*step;
+    g.moving=true;
+    g.step-=dt;
+    if(g.step<=0) {
+      g.step=.65;
+      sound(s,'boot',g);
+      ripple(s,g,'boot',62);
+    }
     return;
   }
   if (g.wait > 0) {
