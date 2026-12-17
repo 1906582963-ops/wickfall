@@ -1,0 +1,42 @@
+// A single fixed step advances the heist and checks the unseen exit condition.
+'use strict';
+
+function beginHeist(index,audio=null) {
+  const map = constructManor(index);
+  const guards = map.plan.patrols.map((path,id) => newGuard(path.map(point),null,id));
+  for (const post of map.plan.posts) guards.push(newGuard(null,post,guards.length));
+  return {
+    map, guards, index, audio, player:{...point(map.plan.start),step:0,face:-.7,quiet:false},
+    time:0, beat:0, stones:3, loot:0, snuffed:0, alerts:0, doubts:0,
+    flying:[], ripples:[], caught:null, escaped:false
+  };
+}
+
+function ripple(s,source,kind,radius) {
+  const duration = kind==='loot' ? 1 : kind==='boot' ? .85 : .66;
+  s.ripples.push({...position(source),kind,radius,age:0,duration});
+}
+
+function rating(s) {
+  return s.alerts ? 'Loud' : s.doubts ? 'Shadow' : 'Ghost';
+}
+
+function advanceHeist(s,keys,dt=STEP) {
+  if (s.caught || s.escaped) return;
+  s.time += dt;
+  s.ripples = s.ripples.filter(r => (r.age+=dt)<r.duration);
+  moveThief(s,keys,dt);
+  if (keys.use) toggleLamp(s);
+  if (keys.throwAt) throwPebble(s,keys.throwAt);
+  landPebbles(s,dt);
+  stealRelics(s);
+  dispatchKeepers(s);
+  for (const g of s.guards) updateGuard(s,g,dt);
+  const risk = threat(s);
+  s.beat -= dt;
+  if (s.beat<=0 && (risk.hot || risk.amount>.4)) {
+    s.beat = .89-.24*risk.amount;
+    sound(s,'pulse',s.player);
+  }
+  s.escaped = !s.caught && !risk.seen && !risk.hot && s.loot===3 && distance(s.player,s.map.exit)<39;
+}
