@@ -10,8 +10,9 @@ function beginHeist(index,audio=null) {
   });
   const beams=(map.plan.beams || []).map(newSearchlight);
   const plates=(map.plan.plates || []).map(newAlarmPlate);
+  const circuits=installCircuits(map,guards);
   return {
-    map, guards, beams, plates, observers:[...guards,...beams,...plates], index, audio,
+    map, guards, beams, plates, circuits, trips:0, observers:[...guards,...beams,...plates], index, audio,
     player:{...point(map.plan.start),step:0,face:-.7,quiet:false},
     time:0, beat:0, stones:3, loot:0, snuffed:0, alerts:0, doubts:0,
     flying:[], ripples:[], caught:null, escaped:false
@@ -32,7 +33,8 @@ function advanceHeist(s,keys,dt=STEP) {
   s.time += dt;
   s.ripples = s.ripples.filter(r => (r.age+=dt)<r.duration);
   moveThief(s,keys,dt);
-  if (keys.use) toggleLamp(s);
+  tickCircuits(s);
+  if (keys.use) operateDevice(s);
   if (keys.throwAt) throwPebble(s,keys.throwAt);
   landPebbles(s,dt);
   stealRelics(s);

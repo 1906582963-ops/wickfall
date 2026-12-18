@@ -13,21 +13,24 @@ function nearestLamp(s) {
   return closest;
 }
 
-function kindle(s,lamp) {
-  lamp.lit = true;
+function releaseKeeper(lamp) {
   if (lamp.owner) {
     lamp.owner.lamp = null;
     lamp.owner.repair = 0;
     lamp.owner = null;
   }
+}
+
+function kindle(s,lamp) {
+  lamp.lit = true;
+  releaseKeeper(lamp);
   lamp.flash = s.time;
   sound(s,'flame',lamp);
   ripple(s,lamp,'spark',65);
 }
 
-function toggleLamp(s) {
-  const lamp = nearestLamp(s);
-  if (!lamp) return;
+function toggleLamp(s,lamp=nearestLamp(s)) {
+  if (!lamp || lamp.cut) return;
   if (!lamp.lit) return kindle(s,lamp);
   lamp.lit = false;
   lamp.offAt = s.time;
@@ -39,10 +42,10 @@ function toggleLamp(s) {
 // Keep a pending lamp in the queue even when every keeper is busy.
 function dispatchKeepers(s) {
   for (const lamp of s.map.lamps) {
-    if (lamp.lit || lamp.owner || s.time - lamp.offAt < .38) continue;
+    if (lamp.cut || lamp.lit || lamp.owner || s.time - lamp.offAt < .38) continue;
     let shortest = Infinity;
     for (const g of s.guards) {
-      if (g.sentry || g.hound || g.lamp || g.noticed) continue;
+      if (g.sentry || g.hound || g.steward || g.lamp || g.noticed) continue;
       const path = routeTo(s.map,g,lamp);
       if (!path.length) continue;
       const travel = path.reduce((d,p,i)=>d+distance(p,path[i-1] || g),0);

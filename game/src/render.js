@@ -50,26 +50,30 @@ function renderManor(s,t,aim) {
     ctx.clip();
     ctx.lineJoin='round';
     illuminate(s,t);
+    floorCables(s,t);
     patrolTrails(s);
-    for(const plate of s.plates) drawAlarmPlate(plate,t);
-    for(const b of s.beams) castSearchlight(s.map,b,t);
+    for(const plate of s.plates) drawAlarmPlate(plate);
+    for(const b of s.beams) if(!b.offline) castSearchlight(s.map,b,t);
     for(const g of s.guards) renderVisionCone(s,g,t);
     ctx.drawImage(s.map.masonry,0,0);
     soundWaves(s);
     jadeGate(s,t);
     for(const l of s.map.lamps) sconce(l,t);
     for(const b of s.beams) clockworkTurret(b,t);
+    const {panel,lamp}=nearbyDevice(s);
+    for(const c of s.circuits) breakerPanel(s,c,t);
     drawPickups(s,t);
     s.map.relics.forEach((r,i)=>relicShrine(r,i,t));
     for(const g of s.guards) {
-      if (g.lamp && !g.noticed && !g.listen && !g.repair) {
+      const device=g.lamp||g.panel;
+      if (device && !g.noticed && !g.listen && !g.repair && !g.panel?.reset) {
         ctx.lineDashOffset=-t*23;
         const trail=[g.x,g.y];
-        const route=g.goal && distance(g.goal,g.lamp)<1 ? g.path : routeTo(s.map,g,g.lamp);
+        const route=g.goal && distance(g.goal,device)<1 ? g.path : routeTo(s.map,g,device);
         for(const corner of route) trail.push(corner.x,corner.y);
-        line(trail,'#9DE7F7D9',2.3,[7,6]);
+        line(trail,g.panel?VIOLET:'#9DE7F7D9',2.3,[7,6]);
         ctx.lineDashOffset=0;
-        ring(g.lamp.x,g.lamp.y,20+Math.sin(t*6)*2,null,ICE,1.4);
+        if(g.lamp) ring(device.x,device.y,20+Math.sin(t*6)*2,null,ICE,1.4);
       }
       keeperOrWatch(g,t);
     }
@@ -77,14 +81,19 @@ function renderManor(s,t,aim) {
     hoodedThief(s.player,t,risk.seen,!veil && !inShadow(s.map,s.player));
     for(const b of s.map.veils) velvetVeil(b,b===veil || s.guards.some(g=>inCurtain(s.map,g)===b));
     for(const g of s.guards) guardSignals(s,g,t);
+    for(const plate of s.plates) plateSignal(plate,t);
+    for(const c of s.circuits) breakerSignal(s,c,c===panel);
     const gate=s.map.exit;
     const locked=s.map.key && !s.map.key.taken;
     const gateLabel=locked?'EXIT · KEY NEEDED':s.loot<3?'EXIT  ·  '+s.loot+'/3':risk.hot||risk.seen?'LOSE SIGHT':'EXIT OPEN';
-    tag(gate.x,gate.y+(gate.y<200?40:-42),gateLabel,locked?'#FFE079':JADE,locked?146:112);
-    const lamp=nearestLamp(s);
+    const labelY=gate.y+(s.index===6?25:gate.y<200?40:-42);
+    tag(gate.x,labelY,gateLabel,locked?'#FFE079':JADE,locked?146:112);
     const p=s.player;
     if(s.beams.some(b=>b.sees)) beamWarning(s);
-    else if(lamp) tag(lamp.x,lamp.y<60||p.y<lamp.y?lamp.y+40:lamp.y-38,lamp.lit?'E  ·  SNUFF':'E  ·  RELIGHT',lamp.lit?PALE:ICE);
+    else if(lamp) {
+      const hint=lamp.cut?'POWER CUT':lamp.lit?'E  ·  SNUFF':'E  ·  RELIGHT';
+      tag(lamp.x,lamp.y<60||p.y<lamp.y?lamp.y+40:lamp.y-38,hint,burning(lamp)?PALE:ICE);
+    }
     else if(veil && !risk.seen) tag(p.x,p.y>H-55?p.y-40:p.y+40,risk.hot?'KEEP LOW':'CONCEALED',ICE);
     if(aim && s.stones && distance(aim,p)>24) {
       const land=stoneLanding(s.map,p,aim);

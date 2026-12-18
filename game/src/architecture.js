@@ -10,8 +10,73 @@ const WING_THEME = [
   {back:'#070918',frame:'#171C36',trim:'#8EA4D8',sky:'#CBEBFF66',floor:'#283362',rug:'#333C6B',
     cap:'#141830',drop:'#20274A',edge:'#6278B0',shade:'#0A0E2A78',dark:'#0B1236A0',fire:'#F6DE92',pool:'#6E86C8'},
   {back:'#120805',frame:'#2B1810',trim:'#D98C45',sky:'#FFD29452',floor:'#462518',rug:'#9E3E1C',
-    cap:'#21120D',drop:'#331B13',edge:'#8C5332',shade:'#1A0B0688',dark:'#1E0C06A2',fire:'#FFD166',pool:'#D96B1F'}
+    cap:'#21120D',drop:'#331B13',edge:'#8C5332',shade:'#1A0B0688',dark:'#1E0C06A2',fire:'#FFD166',pool:'#D96B1F'},
+  {back:'#050E12',frame:'#0F252F',trim:'#56B4C8',sky:'#6CE8FF52',floor:'#1B3E4B',rug:'#185769',
+    cap:'#0E1F28',drop:'#152F3D',edge:'#4789A0',shade:'#04141D84',dark:'#051A24A2',fire:'#FFE680',pool:'#36B8C9'},
+  {back:'#120C07',frame:'#2C1E12',trim:'#E8C56E',sky:'#FFF0C458',floor:'#574A36',rug:'#8C1D24',
+    cap:'#241910',drop:'#38271A',edge:'#A38554',shade:'#160E0780',dark:'#1C1208A0',fire:'#FFF2B2',pool:'#E09A2E'}
 ];
+
+function archiveSunburst() {
+  at(600,280,0,()=>{
+    const gold='#F7D674';
+    ring(0,0,128,'#402418',gold,4);
+    ring(0,0,119,'#B69B68',gold,1.8);
+    for(let i=0;i<32;i++) {
+      const reach=i%2?78:113;
+      path([13,0,39,-12,reach,0,39,12],i%2?'#975128':'#F6EBC7','#592E1F',2);
+      path([13,0,39,12,reach,0],'#D09A48');
+      if(i%2) gem(102,0,6,'#8C1D24',gold);
+      gem(123,0,3,gold);
+      ctx.rotate(TAU/32);
+    }
+    ring(0,0,36,'#8C1D24',gold,3);
+    ring(0,0,29,null,gold,1.5);
+  });
+}
+
+// Book spines follow the physical walls, including the short rotunda steps.
+function archiveStack({x,y,w,h}) {
+  const leather=['#83483A','#4E2220','#93462C','#712338','#404339','#53392B'];
+  const span=Math.max(w,h);
+  at(x+w/2,y+h/2,h>w?Math.PI/2:0,()=>{
+    box(-span/2, -12,span,24,'#33180C','#B88846',2);
+    for(let i=0;i*6<span-9;i++) {
+      const u=i*6-span/2+4;
+      box(u,-8,5,17,leather[(i+x+y)%6]);
+      line([u,-5,u+5,-5],'#E8C56E',1.4);
+      line([u,5,u+5,5],'#C99757');
+    }
+    for(let j=0;j<span-4;j+=40) box(j-span/2,-11,4,22,'#A16D35',INK);
+    for(const u of [5,span-5]) gem(u-span/2,0,4,GOLD,INK);
+  });
+}
+
+function dynamoHousing({x,y,w,h}) {
+  at(x+w/2,y+h/2,0,()=>{
+    for(const d of [-1,1]) {
+      for(let n=-2;n<=2;n++) {
+        const py=n*26;
+        line([d*62,py,d*143,py],INK,16);
+        line([d*62,py,d*143,py],'#78472F',12);
+        line([d*62,py-3,d*143,py-3],'#D29B58',3);
+        for(const k of [99,134]) box(d*k-3,py-8,6,16,'#997041',INK,1.5);
+      }
+    }
+    ring(0,0,87,'#233742',INK,3);
+    ring(0,0,81,null,'#C98E46',4);
+    ring(0,0,70,'#07161D','#7199A0',2);
+    for(let i=0;i<16;i++) {
+      gem(76,0,4,'#F0CE7D',INK);
+      path([21,-4,47,-16,64,-13,66,3,45,-1,22,7],'#306375','#79B5BF',1.3);
+      line([33,-4,54,-10,62,-9],'#69E6FA',1.6);
+      ctx.rotate(TAU/16);
+    }
+    ring(0,0,25,'#142530',GOLD,3);
+    ring(0,0,19,null,'#70DDEE',2);
+    fuseBolt(0,0,'#FFE788');
+  });
+}
 
 function observatoryDome(rnd) {
   const silver='#B8D0F8A6';
@@ -70,10 +135,10 @@ function layFloor(map) {
   const rnd = () => (seed=seed*16807%2147483647)/2147483647;
   const wing = map.index;
   const colors=WING_THEME[wing];
-  const tile = wing===1 ? 42 : wing===4 ? 52 : 68, rise = [17,42,34,68,52][wing];
+  const tile=[68,42,68,68,52,56,64][wing], rise=[17,42,34,68,52,56,44][wing];
   box(0,0,W,H,colors.floor);
   for (let y=0; y<H; y+=rise) {
-    for (let x=wing===1?0:-(y/rise%2)*tile/2; x<W; x+=tile) {
+    for (let x=wing===1||wing===5?0:-(y/rise%2)*tile/2; x<W; x+=tile) {
       const light = wing===1 ? ((x+y)/42)%2===0 : rnd()>.48;
       box(x,y,tile,rise,light?'#DBB78E10':'#080B1815','#120E1580',1);
       if (wing===0) {
@@ -90,6 +155,13 @@ function layFloor(map) {
       } else if(wing===4) {
         box(x+3,y+3,46,46,null,'#AA5E315C',2);
         line([x+7,y+44,x+7,y+7,x+44,y+7],'#EFB36240',2);
+      } else if(wing===5) {
+        box(x+1,y+1,54,54,null,'#619DB044');
+        for(const d of [6,50]) ring(x+d,y+6,1.6,'#D5A95699');
+        for(const k of [14,28,42]) line([x+k-5,y+33,x+k+5,y+23],'#6999AA26',3);
+      } else if(wing===6) {
+        box(x+2,y+2,60,40,light?'#FFE7B038':'#E4BC7940','#7A6A4E55',2);
+        star(x,y,6,'#EDC57DB0');
       } else line([x,y,x+tile,y+rise],'#8BA8E828');
     }
   }
@@ -109,11 +181,14 @@ function layFloor(map) {
     [[600,74,578,52],[600,279,390,93],[600,489,578,52]],
     [[600,278,253,102],[601,490,284,52],[132,170,96,122],[1072,395,96,123]],
     [[153,88,122,51],[1048,273,124,54],[153,465,123,59]],
-    [[600,280,579,58],[600,280,86,266]]
+    [[600,280,579,58],[600,280,86,266]],
+    [[202,280,65,258],[998,280,65,258],[600,280,295,78]],
+    [[151,280,47,274],[1049,280,47,274],[600,280,445,45],[600,280,53,275]]
   ];
   for(const [x,y,w,h] of runners[wing]) at(x,y,0,()=>weaveRunner(w,h,wing));
   if(wing===3) observatoryDome(rnd);
   if(wing===4) greatBellMosaic();
+  if(wing===6) archiveSunburst();
   const paper=ctx.getImageData(0,0,W,H);
   for (let n=0;n<paper.data.length;n+=4) {
     const dust=(rnd()-.5)*13;
@@ -125,6 +200,16 @@ function layFloor(map) {
 function weaveRunner(w,h,index) {
   for (const d of [-1,1]) for (let y=-h+1;y<h;y+=4) line([w*d,y,(w+5)*d,y],'#BC955A92',2);
   box(-w,-h,w*2,h*2,WING_THEME[index].rug,'#16121B',2);
+  if(index===6) {
+    for(const i of [4,9]) box(-w+i,-h+i,2*w-2*i,2*h-2*i,null,'#F7D674',2);
+    for(let y=16-h;y<h-12;y+=24) for(let x=16-w;x<w-12;x+=24) gem(x,y,4,'#DA723C50');
+    return;
+  }
+  if(index===5) {
+    for(const i of [4,10]) box(-w+i,-h+i,2*w-2*i,2*h-2*i,null,'#D79D55',2);
+    for(const d of [-1,1]) for(let y=14-h;y<h-8;y+=18) line([d*(w-4),y,d*(w-10),y-7],GOLD,3);
+    return;
+  }
   for (const p of [4,8,13]) box(-w+p,-h+p,2*w-p*2,2*h-p*2,null,'#D5AB6D8C',1);
   for (let x=-w+15;x<w-8;x+=12) for (const d of [-1,1]) gem(x,d*(h-6),2,'#D4AB75');
   for (const d of [-1,1]) {
@@ -214,7 +299,11 @@ function drawMasonry(map) {
   for(const b of map.blocks) {
     const {x,y,w,h,kind}=b;
     box(x-3,y+3,w+8,h+9,'#02061191',null,0,5);
-    if(kind==='wall') renderWall(b,WING_THEME[map.index]);
+    if(kind==='wall') {
+      renderWall(b,WING_THEME[map.index]);
+      if(map.index===6) archiveStack(b);
+      if(map.index===5 && h>150) dynamoHousing(b);
+    }
     else at(x+w/2,y+h/2,h>w?Math.PI/2:0,kind==='crate'?oakCrate:kind==='pillar'?pillar:foldingScreen);
   }
 }

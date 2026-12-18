@@ -32,6 +32,7 @@ function hoodedThief(p,t,exposed,lit) {
 
 function keeperOrWatch(g,t) {
   if(g.hound) return lanternHound(g,t);
+  if(g.steward) return drawSteward(g,t);
   const bob = g.moving?Math.sin(g.step*13)*2:0;
   const watch=g.sentry;
   oval(g.x+2,g.y+6,21,17,'#04060BA6');
@@ -72,6 +73,30 @@ function keeperOrWatch(g,t) {
       halo(20,11,24,'#FFC739DB');
       ring(20,11,5,'#FFF8C6','#FFB72D',1.7);
     }
+  });
+}
+
+function drawSteward(g,t) {
+  at(g.x,g.y,g.face,()=>{
+    ctx.setLineDash([3,5]);
+    ring(0,0,36,null,'#CFAFFFB3',2);
+    ctx.setLineDash([]);
+    const stride=g.moving?4*Math.sin(t*13):0;
+    const silver='#E8EFFA',gold='#EBD388';
+    oval(-3,5,24,19,'#04081494');
+    for(const d of [-1,1]) oval(7+stride*d,11*d,11,6,'#312139',INK,2);
+    path([-24,-17,-6,-22,10,-17,11,16,-7,21,-24,16,-19,0],'#5D3482',INK,2.6);
+    line([-20,-14,-16,2,-20,14],'#AD7DE0',2.2);
+    line([-13,16,6,-17],silver,6);
+    for(const d of [-1,1]) oval(1,16*d,8,5,silver,INK,2);
+    path([-14,-6,-6,-14,6,-14,14,-6,14,6,6,14,-6,14,-14,6],'#301847',INK,3);
+    path([-11,-5,-5,-11,5,-11,11,-5,11,5,5,11,-5,11,-11,5],'#5D3482',gold,2);
+    gem(-1,0,6,silver,'#2F144D',1.6);
+    line([8,-11,14,-20,23,-21],INK,8);
+    line([8,-11,14,-20,23,-21],'#F0C96A',4);
+    path([18,-25,32,-31,32,-11,18,-17],'#F0C96A',INK,2.5);
+    oval(32,-21,4,10,'#713D2C',gold,2);
+    if(g.listen) for(const x of [38,43]) line([x,-26,x+2,-21,x,-16],silver,1.8);
   });
 }
 
@@ -170,10 +195,16 @@ function guardSignals(s,g,t) {
     });
     if (distance(g,p)>55 && distance(s.player,p)>70) tag(p.x,p.y+30,'LAST SEEN','#FFB6A4',93);
   }
-  if(g.noticed || g.listen>0 || g.sees) {
+  const attending=g.steward && !g.noticed && !g.sees;
+  if(attending) {
+    const label=g.listen?'HEARD!':g.panel?.reset?'RESETTING':'STEWARD';
+    const dy=g.y>H-61?-45:45;
+    tag(x,y+dy,label,VIOLET,label==='RESETTING'?106:90);
+  }
+  if(g.noticed || g.listen>0 || g.sees || (g.panel && !g.panel.reset)) {
     const danger=g.alarm;
-    const accent=danger?'#FF5246':'#FFAB36';
-    const k=y>49?y-35:y+36;
+    const accent=danger?'#FF5246':attending?VIOLET:'#FFAB36';
+    const k=y>49 && !(attending && y>H-61)?y-35:y+36;
     if(danger) path([x,k-16,x+15,k+11,x-15,k+11],accent,INK,2);
     else gem(x,k,14,accent,INK,2);
     letters(danger?'!':'?',x,k+1,18,INK);

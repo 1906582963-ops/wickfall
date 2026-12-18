@@ -21,7 +21,7 @@ function ringWatchBell(s,watch,location) {
   // Send a roaming keeper to the sighting, even beyond hearing distance.
   let backup=null;
   for(const g of s.guards) {
-    if(g.sentry || g.hound || g.repair || g.noticed || g.sees) continue;
+    if(g.sentry || g.hound || g.steward || g.repair || g.noticed || g.sees) continue;
     if(!backup || distance(g,location)<distance(backup,location)) backup=g;
   }
   if(backup) {
@@ -44,15 +44,16 @@ function hearNoise(s,source,kind,radius) {
     }
     if(g.lured>0) continue;
     if (g.noticed || g.sees || g.repair>0 || g.calledUntil>s.time) continue;
+    if(g.panel?.reset && kind!=='stone') continue;
     const falloff = clearLine(s.map,g,source) ? 1 : .66;
-    if (distance(g,source) > radius * falloff) continue;
+    if (distance(g,source) > radius * falloff * (g.steward?1.75:1)) continue;
     g.source = position(source);
     g.listen = kind==='stone' ? 4.5 : 1.65;
   }
 }
 
 function turnTo(g,angle,dt) {
-  const max = (g.alarm ? 7 : 4.7)*dt;
+  const max = (g.alarm ? 7 : g.steward ? 2.3 : 4.7)*dt;
   g.face = wrap(g.face + clamp(wrap(angle-g.face),-max,max));
 }
 
@@ -106,10 +107,11 @@ function patrol(s,g,dt) {
   }
   if (g.wait > 0) {
     g.wait -= dt;
-    turnTo(g,bearing(g,g.route[g.waypoint]),dt);
-  } else if (approach(s,g,g.route[g.waypoint],g.hound?78:HEIST.patrol+4*s.index,dt)) {
+    const scan=g.steward?Math.sin(g.wait*2.5)*.88:0;
+    turnTo(g,bearing(g,g.route[g.waypoint])+scan,dt);
+  } else if (approach(s,g,g.route[g.waypoint],g.hound?78:g.steward?42:HEIST.patrol+4*s.index,dt)) {
     g.waypoint = (g.waypoint+1)%g.route.length;
-    g.wait = .64;
+    g.wait = g.steward?2.5:.64;
   }
 }
 
@@ -118,6 +120,7 @@ function updateGuard(s,g,dt) {
   if(g.hound) g.lured=Math.max(0,g.lured-dt);
   trackSuspicion(s,g,dt);
   g.listen = Math.max(0,g.listen-dt);
+  if(g.panel && (g.listen>0 || g.sees || g.noticed)) g.panel.reset=0;
   if (g.sees || g.noticed) {
     g.listen = g.repair = g.wait = 0;
     const angle = bearing(g,g.last);
@@ -130,6 +133,7 @@ function updateGuard(s,g,dt) {
     if (g.sentry || distance(g,g.source)<8) {
       turnTo(g,g.sentry ? bearing(g,g.source) : g.face+dt*1.8,dt);
     } else approach(s,g,g.source,g.hound?106:HEIST.investigate,dt);
-  } else if (g.lamp) tendWick(s,g,dt);
+  } else if(g.panel) resetBreaker(s,g,dt);
+  else if (g.lamp) tendWick(s,g,dt);
   else patrol(s,g,dt);
 }

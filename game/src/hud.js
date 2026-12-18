@@ -5,14 +5,17 @@ function renderHud(s,muted) {
   const {plan,lamps}=s.map;
   const {amount,label,hot,seen}=threat(s);
   const accent=hot?(seen?'#FF6953':'#FFA667'):label==='Hidden'?ICE:'#FFB449';
-  const count=lamps.filter(l=>!l.lit).length;
-  letters(plan.numeral+'   /   '+plan.name.toUpperCase(),30,26,19,PALE,'left',SERIF,2);
+  const count=lamps.filter(l=>!burning(l)).length;
+  const wired=!!s.circuits.length;
+  const heading=plan.numeral+'  /  '+plan.name.toUpperCase();
+  letters(heading,30,26,wired?16:19,PALE,'left',SERIF,wired?.9:2);
   for(let i=0;i<3;i++) gem(38+i*21,53,7,s.loot>i?JADE:'#202C38',s.loot>i?PALE:'#90A4AC',1.5);
   letters('RELICS  '+s.loot+'/3',100,54,14,JADE,'left',SANS,1);
   line([201,45,201,62],'#465063');
   ring(224,54,7,null,count?ICE:'#8597AB',1.6);
   line([219,59,229,49],count?ICE:'#8597AB',1.8);
-  letters('SNUFFED  '+count+'/'+lamps.length,240,54,14,GOLD,'left',SANS,1);
+  letters((wired?'DARK  ':'SNUFFED  ')+count+'/'+lamps.length,240,54,14,GOLD,'left',SANS,1);
+  if(wired) circuitStatus(s);
   if (s.map.key) {
     const tint=s.map.key.taken?'#FFE07D':'#B1BDD1';
     keyGlyph(385,52,.52,tint);
@@ -37,7 +40,7 @@ function renderHud(s,muted) {
   keycap(1176,37,'ESC',45);
   box(1234,30,5,15,PALE);
   box(1243,30,5,15,PALE);
-  for(const [x,key,w,text] of [[25,'WASD',55,'Move'],[155,'SHIFT',60,'Sneak'],[304,'E',30,'Snuff / relight'],[481,'CLICK',60,'Throw pebble'],[693,'R',30,'Restart'],[829,'H',30,'Help']]) {
+  for(const [x,key,w,text] of [[25,'WASD',55,'Move'],[155,'SHIFT',60,'Sneak'],[304,'E',30,wired?'Lamp / trip fuse':'Snuff / relight'],[481,'CLICK',60,'Throw pebble'],[693,'R',30,'Restart'],[829,'H',30,'Help']]) {
     keycap(x,694,key,w);
     letters(text,x+w+10,695,15,'#CAD1DC','left',SANS,.3);
   }
@@ -50,7 +53,8 @@ function renderHud(s,muted) {
   if(s.time<4 && s.loot===0 && !seen) {
     ctx.save();
     ctx.globalAlpha=clamp(4-s.time,0,1);
-    const objective=plan.hound?'Throw a pebble to draw the hound away. Avoid its ring.':
+    const objective=wired?(plan.hound?'Use fuses and pebbles to reach the reading room.':'Trip a fuse with E. Sneak past the returning Steward.'):
+      plan.hound?'Throw a pebble to draw the hound away. Avoid its ring.':
       s.plates.length?'Blue arrows are safe. Red plates ring the alarm.':
       s.beams.length?'Dodge the ice beams. Take the key and three relics.':
       s.map.key?'Find the gold key and three relics. Escape unseen.':'Collect three relics. Reach the exit unseen.';

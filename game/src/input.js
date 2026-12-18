@@ -42,6 +42,10 @@ function wireControls(app) {
       return;
     }
     if(k==='Space'||k==='Enter') return select(app.focus);
+    if(mode==='select') {
+      if((k==='ArrowRight'||k==='KeyD') && app.focus<4) app.focus+=4;
+      if((k==='ArrowLeft'||k==='KeyA') && app.focus>=4) app.focus-=4;
+    }
     const n=menuOptions(app).length;
     if(k==='ArrowDown'||k==='KeyS') app.focus=(app.focus+1)%n;
     if(k==='ArrowUp'||k==='KeyW') app.focus=(app.focus+n-1)%n;

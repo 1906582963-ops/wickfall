@@ -53,6 +53,15 @@ const BELFRY_ROUTE = [
   90,[209,426],[216,310],[96,176],[66,54],[65,145],{stone:[191,72]},90,
   [114,218],[193,333],[338,320]
 ];
+const DYNAMO_ROUTE = [
+  [179,493],[163,361],'E',150,[154,184],[64,58],60,[150,158],[232,277],[600,280]
+];
+const ARCHIVE_ROUTE = [
+  [196,483],[149,351],'E',90,[145,160],[66,57,1],[82,117],[148,211,1],[359,278],
+  30,{stone:[529,369]},[600,280],15,[822,280],[821,217,1],'E',[815,284],15,
+  [1046,280],[1046,393,1],60,[1046,466,1],[1138,493,1],60,[1050,471],[1046,365],
+  [1046,280],[1048,152],[1135,57],60,[1137,118],[1007,120],[839,137],[700,44]
+];
 
 function captureReplay(name) {
   switch (name) {
@@ -62,6 +71,8 @@ function captureReplay(name) {
     case 'vault': return replayHeist(2,VAULT_ROUTE);
     case 'observatory': return replayHeist(3,OBSERVATORY_ROUTE);
     case 'finale': return replayHeist(4,[...BELFRY_ROUTE.slice(0,-2),20,[337,284]]);
+    case 'dynamo': return replayHeist(5,DYNAMO_ROUTE.slice(0,5));
+    case 'archive': return replayHeist(6,[...ARCHIVE_ROUTE,12]);
     default: return null;
   }
 }

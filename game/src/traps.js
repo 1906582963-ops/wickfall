@@ -1,4 +1,4 @@
-// The four entrances to the vault alternate on one six-second escapement.
+// Vault and archive entrances alternate on a six-second escapement.
 'use strict';
 
 function newAlarmPlate([x,y,w,h,offset]) {

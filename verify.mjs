@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { compileFunction } from 'node:vm';
 import assert from 'node:assert/strict';
 
-const files = ['config','geometry','manors','sight','lamps','guards','thief','sound','heist','records','searchlights','traps','replays'];
+const files = ['config','geometry','manors','sight','lamps','guards','thief','sound','heist','records','searchlights','traps','fuseboxes','replays'];
 const game = files.map(name => readFileSync(new URL('./game/src/'+name+'.js', import.meta.url),'utf8')).join('\n');
 const runChecks = compileFunction(game+'\n('+verify.toString()+')()', ['assert']);
 runChecks(assert);
@@ -12,9 +12,21 @@ function verify() {
   const rest={x:0,y:0};
   const wait=(s,n)=>{for(let i=0;i<n;i++) advanceHeist(s,rest)};
   let repairs=0;
-  assert.equal(MANORS.length,5);
+  assert.deepEqual(CAMPAIGN,{wings:7,guards:56,lamps:68,relics:21});
+  const totals={guards:0,hounds:0,keys:0,fuses:0,beams:0,bells:0};
+  const kinds=new Set();
   for(let index=0;index<MANORS.length;index++) {
     const s=beginHeist(index), map=s.map;
+    assert.equal(map.relics.length,3);
+    totals.guards+=s.guards.length;
+    totals.keys+=Number(!!map.key);
+    totals.fuses+=s.circuits.length;
+    totals.beams+=s.beams.length;
+    totals.bells+=s.plates.length;
+    for(const g of s.guards) {
+      if(g.hound) totals.hounds++;
+      kinds.add(g.hound?'Hound':g.steward?'Steward':g.sentry?'Nightwatch':'Lampkeeper');
+    }
     assert.equal(s.stones,3);
     assert.equal(!!map.key,index>0);
     assert.equal(map.rooms.length,map.lamps.length);
@@ -27,7 +39,7 @@ function verify() {
       }
     }
     const patrols=s.guards.flatMap(g=>g.route || g.rail);
-    for(const p of [...map.lamps,...map.relics,...map.caches,...(map.key?[map.key]:[]),map.exit,...patrols]) {
+    for(const p of [...map.lamps,...map.relics,...map.caches,...s.circuits,...(map.key?[map.key]:[]),map.exit,...patrols]) {
       assert(walkable(map,p.x,p.y),'Blocked in wing '+index+' at '+JSON.stringify(p));
       assert(routeTo(map,s.player,p).length>0);
     }
@@ -51,12 +63,16 @@ function verify() {
       assert(inShadow(q.map,q.player));
       Object.assign(q.player,point(q.map.plan.start));
       wait(q,45);
-      assert(lamp.owner && !lamp.owner.sentry && !lamp.owner.hound);
+      assert(lamp.owner && !lamp.owner.sentry && !lamp.owner.hound && !lamp.owner.steward);
       wait(q,1455);
       assert(lamp.lit && !lamp.owner);
       repairs++;
     }
   }
+  assert.deepEqual(totals,{guards:56,hounds:2,keys:6,fuses:4,beams:10,bells:8});
+  assert.equal(kinds.size,4);
+  assert.equal(repairs,CAMPAIGN.lamps);
+  console.log(CAMPAIGN.wings,'wings,',CAMPAIGN.relics,'relics,',kinds.size,'guard kinds.',totals);
   console.log(repairs,'lamps restored. All patrols avoid curtain hiding places.');
 
   const hidden=beginHeist(0);
@@ -189,6 +205,75 @@ function verify() {
   assert(hound.alarm && hound.bellUntil>spire.time);
   console.log('Clock plates, safe crossing, hound scent, pebble diversion and barking passed.');
 
+  // Both switches must be reachable, isolated, and serviced before automatic
+  // restoration when the Steward has not been distracted.
+  for(const wing of [5,6]) for(const id of [0,1]) {
+    const s=beginHeist(wing), panel=s.circuits[id];
+    const g=s.guards[panel.steward], b=s.beams[panel.beam];
+    assert(g.steward && fieldOfView(s.map,g).range===170);
+    Object.assign(s.player,position(panel));
+    advanceHeist(s,{...rest,use:true});
+    assert.equal(g.panel,panel);
+    assert.equal(blackoutLeft(s,panel),10);
+    assert.equal(s.trips,1);
+    const target={x:b.x+12*Math.cos(b.face),y:b.y+12*Math.sin(b.face)};
+    assert(caughtInBeam(s.map,{...b,offline:false},target));
+    assert(b.offline && !caughtInBeam(s.map,b,target));
+    assert.equal(s.beams.filter(l=>l.offline).length,1);
+    s.map.lamps.forEach((lamp,i)=>{
+      assert.equal(!burning(lamp),panel.lamps.includes(i));
+      assert.equal(inShadow(s.map,lamp),panel.lamps.includes(i));
+    });
+    Object.assign(s.player,point(s.map.plan.start));
+    wait(s,599);
+    assert(!panel.expires && !b.offline && !g.panel && s.map.lamps.every(burning));
+    assert(panel.ready>s.time && panel.ready<16);
+    Object.assign(s.player,position(panel));
+    operateDevice(s);
+    assert.equal(s.trips,1,'Switch cannot retrip while cooling');
+  }
+
+  // A pebble interrupts a repair. A snuffed wick stays out when power returns.
+  const hall=beginHeist(5), panel=hall.circuits[0], wick=hall.map.lamps[0];
+  const steward=hall.guards[panel.steward], keeper=hall.guards[0];
+  Object.assign(hall.player,position(wick));
+  operateDevice(hall);
+  Object.assign(hall.player,position(panel));
+  operateDevice(hall);
+  Object.assign(hall.player,point(hall.map.plan.start));
+  wait(hall,360);
+  assert(panel.reset>0 && blackoutLeft(hall,panel)<3);
+  hearNoise(hall,{x:70,y:260},'stone',HEIST.pebble);
+  wait(hall,1);
+  assert(steward.listen>0 && !panel.reset);
+  wait(hall,238);
+  assert(panel.expires && !wick.owner);
+  wait(hall,1);
+  assert(!panel.expires && !wick.cut && !wick.lit && wick.owner);
+  for(const g of [steward,keeper]) Object.assign(g,{x:247,y:212,listen:0});
+  const soundPoint={x:247,y:125};
+  assert(!clearLine(hall.map,steward,soundPoint));
+  hearNoise(hall,soundPoint,'run',HEIST.footfall);
+  assert(steward.listen>0 && !keeper.listen);
+  const dual=beginHeist(5);
+  for(const c of dual.circuits) {
+    Object.assign(dual.player,position(c));
+    operateDevice(dual);
+  }
+  assert(dual.beams.every(b=>b.offline) && !dual.map.lamps.some(burning));
+  restoreCircuit(dual,dual.circuits[0]);
+  assert.equal(dual.map.lamps.filter(burning).length,5);
+  assert(!dual.beams[0].offline && dual.beams[1].offline);
+  assert(beginHeist(5).map.lamps.every(burning),'Restart must clear all outages');
+  const dynamo=captureReplay('dynamo'),archive=captureReplay('archive');
+  assert.equal(threat(dynamo).label,'Hidden');
+  assert.equal(dynamo.beams.filter(b=>b.offline).length,1);
+  assert(dynamo.guards.some(g=>g.steward && g.panel && g.moving));
+  assert(gateUnlocked(archive) && !archive.caught && !archive.escaped && !archive.alerts);
+  assert(archive.plates.some(p=>p.armed) && archive.plates.some(p=>!p.armed));
+  assert.equal(threat(archive).label,'Hidden');
+  console.log('All four fuses, isolated beams, cooldown, Steward hearing, interruption and timeout passed.');
+
   const runs=[
     [...BRIAR_ROUTE,30,[951,398],150,[1143,397],[1138,494],150,[1144,350],'E',
       [1044,236],{stone:[876,222]},[1157,167],[1137,46]],
@@ -200,12 +285,16 @@ function verify() {
       [1023,410],[1141,401],30,[1140,490],[1024,397],[1025,193],[1134,45]],
     [...BELFRY_ROUTE,60,[397,329],{stone:[239,265]},[552,307],[600,494],90,[779,508],
       [859,442],[964,414],[1007,496],[1162,493],'E',[1135,350],[1118,291],[894,141],
-      [1008,148],'E',[1134,58],[966,41],[756,118],[600,46]]
+      [1008,148],'E',[1134,58],[966,41],[756,118],[600,46]],
+    [...DYNAMO_ROUTE,[644,327],'E',30,[878,311],[1006,305],[1044,425],[1125,493,1],
+      60,[1044,329],[952,285],[827,254],[835,54],[1136,48]],
+    [...ARCHIVE_ROUTE,[600,46]]
   ];
   assert.equal(runs.length,MANORS.length);
   runs.forEach((inputs,index)=>{
     const s=replayHeist(index,inputs);
     assert.equal(s.loot,3);
+    if(index>=5) assert.equal(s.trips,2);
     assert(s.escaped && !s.caught && !threat(s).hot && !threat(s).seen);
     if(index===1) assert(s.alerts>0,'The gallery escape must survive an alarm');
     else assert.equal(s.alerts,0,s.map.plan.name+' should be escapable without alarms');

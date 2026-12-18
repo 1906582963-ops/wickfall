@@ -36,7 +36,7 @@ function illuminate(s,t) {
   const theme=WING_THEME[map.index];
   box(0,0,W,H,theme.shade);
   for(const room of map.rooms) {
-    if (room.lamp?.lit) continue;
+    if (burning(room.lamp)) continue;
     box(room.x,room.y,room.w,room.h,theme.dark);
     for(let k=0;k<room.w+room.h;k+=10) {
       const x=room.x+k, y=room.y;
@@ -46,7 +46,7 @@ function illuminate(s,t) {
   ctx.save();
   ctx.globalCompositeOperation='screen';
   for(const l of map.lamps) {
-    if (!l.lit) continue;
+    if (!burning(l)) continue;
     const f=Math.sin(t*5+l.x)+.5*Math.sin(t*13+l.y);
     const bloom=l.flash===undefined ? 0 : Math.max(0,1-(s.time-l.flash)/.37);
     ctx.fillStyle=glow(l.x,l.y,210+f*5+bloom*18,theme.fire+'A9',theme.pool+'00',theme.pool+'53');
@@ -54,7 +54,7 @@ function illuminate(s,t) {
   }
   for(const g of s.guards) {
     if(g.sentry || g.hound) continue;
-    ctx.fillStyle=glow(g.x,g.y,91,'#FDB63C70','#CA551000');
+    ctx.fillStyle=glow(g.x,g.y,91,g.steward?'#D292FF70':'#FDB63C70','#CA551000');
     ctx.fill(lightFan(map,g,{half:Math.PI,range:91,short:Infinity},0));
   }
   ctx.restore();
@@ -104,8 +104,8 @@ function renderVisionCone(s,g,t) {
   }
   const lure=g.lamp && !g.noticed && !g.listen;
   const concern=g.noticed || g.listen;
-  const tint=g.alarm?'#FF382F':concern?'#FF831F':lure?'#FFCE6B':'#FFC044';
-  const edge=g.alarm?'#FF5950':concern?'#FFA03B':lure?'#7AD4E6':'#FFDA7AC9';
+  const tint=g.alarm?'#FF382F':concern?'#FF831F':g.steward?'#BA7AFF':lure?'#FFCE6B':'#FFC044';
+  const edge=g.alarm?'#FF5950':concern?'#FFA03B':g.steward?VIOLET:lure?'#7AD4E6':'#FFDA7AC9';
   const fan = lightFan(s.map,g,view,g.face);
   ctx.save();
   ctx.fillStyle=glow(x,y,view.range,tint+'BA',tint+(g.alarm?'49':'23'),tint+(g.alarm?'8A':'68'));
@@ -138,10 +138,11 @@ function flame(x,y,r,t) {
 function sconce(l,t) {
   const {x,y}=l;
   oval(x,y+7,15,8,'#080B1077');
-  ring(x,y,13,'#302632',l.lit?'#EBB657':'#637896',2);
-  gem(x,y,16,'#252131',l.lit?'#D78B37':'#99BCE1',1.6);
-  box(x-8,y+3,16,5,l.lit?'#D58730':'#56657E',INK,1.5,2);
-  if (l.lit) {
+  const lit=burning(l);
+  ring(x,y,13,'#302632',lit?'#EBB657':'#637896',2);
+  gem(x,y,16,'#252131',lit?'#D78B37':'#99BCE1',1.6);
+  box(x-8,y+3,16,5,lit?'#D58730':'#56657E',INK,1.5,2);
+  if (lit) {
     halo(x,y-4,52,'#FF9B11CF');
     halo(x,y-4,22,'#FFE853E6');
     flame(x,y-3,6,t);
@@ -149,6 +150,8 @@ function sconce(l,t) {
       const a=t*.6+2.41*i+x;
       ring(x+Math.cos(a)*(22+i*6),y+Math.sin(a)*25,1+Math.sin(a)*.5,'#FFEC9FB8');
     }
+  } else if(l.cut) {
+    fuseBolt(x,y,'#7FA9BC');
   } else {
     halo(x,y,37,'#5CB4FF5C');
     ring(x,y-2,6,null,ICE,2.2);

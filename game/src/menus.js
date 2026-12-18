@@ -32,27 +32,29 @@ function menuOptions(app) {
 }
 
 function menuBounds(mode,i) {
-  if(mode==='select' && i<MANORS.length) return {x:304,y:216+i*58,w:672,h:50};
-  const top={title:365,help:554,pause:264,select:524,clear:422,lost:391,victory:423}[mode];
-  return {x:471,y:mode==='select'?top:top+i*54,w:338,h:43};
+  if(mode==='select') return i<MANORS.length?
+    {x:i<4?216:652,y:196+i%4*78,w:412,h:66}:{x:480,y:538,w:320,h:42};
+  const top={title:365,help:554,pause:264,clear:422,lost:391,victory:436}[mode];
+  return {x:471,y:top+i*54,w:338,h:43};
 }
 
-function wingCard(app,i,y,active) {
-  const color=['#E8A843','#F15398','#48D4A3','#87BBFF','#F08040'][i];
-  const sub=['Wall lamps  /  Patrols  /  Relics','Colonnade  /  Gold key  /  Alarm bells',
-    'Ring vault  /  Timed alarm plates  /  Key','Glass dome  /  Clockwork searchlights  /  Master key',
-    'Belfry nave  /  Lantern Hound  /  Searchlights'][i];
+function wingCard(app,i,active) {
+  const {x,y,w,h}=menuBounds('select',i);
+  const color=['#E8A843','#F15398','#48D4A3','#87BBFF','#F08040','#3CD6E8','#F2D27A'][i];
+  const sub=['Atrium  /  Lamps  /  Patrols','Colonnade  /  Gold key  /  Alarm bells',
+    'Ring vault  /  Timed alarm plates  /  Key','Glass dome  /  Searchlights  /  Master key',
+    'Belfry nave  /  Lantern Hound  /  Beams','Fuse boxes  /  Stewards  /  Searchlights',
+    'Royal rotunda  /  All 4 guards  /  All hazards'][i];
   const wing=MANORS[i], best=app.best[i];
-  box(304,y,672,50,active?WING_THEME[i].frame:'#0E1827',active?color:'#3B485C',active?2:1,4);
-  box(304,y,6,50,color,null,0,2);
-  letters(wing.numeral+'   ·   '+wing.name.toUpperCase(),330,y+16,17,active?PALE:'#E7EDF7','left',SERIF,1);
-  letters(sub,330,y+36,13,'#B3C1D4','left',SANS,.35,false);
+  box(x,y,w,h,active?WING_THEME[i].frame:'#0E1827',active?color:'#3B485C',active?2:1,4);
+  box(x,y,6,h,color,null,0,2);
+  letters(wing.numeral+'  ·  '+wing.name.toUpperCase(),x+19,y+21,16,active?PALE:'#E7EDF7','left',SERIF,.7);
+  letters(sub,x+19,y+45,13,'#B3C1D4','left',SANS,.2,false);
   if (best) {
     const seal={Ghost:JADE,Shadow:GOLD,Loud:'#FE8660'}[best.rating];
-    gem(775,y+25,9,null,seal,2);
-    gem(775,y+25,4,seal);
-    letters(best.rating.toUpperCase()+'  ·  '+timecode(best.time),947,y+26,16,seal,'right',MONO,.6);
-  } else letters('UNPLUNDERED',948,y+26,12,'#95A6BD','right',SANS,1.6);
+    letters(best.rating.toUpperCase(),x+w-16,y+22,13,seal,'right',SANS,1);
+    letters(timecode(best.time),x+w-16,y+45,15,PALE,'right',MONO,1);
+  } else letters('UNCLEARED',x+w-16,y+33,11,'#95A6BD','right',SANS,1);
 }
 
 function menuText(text,y,size=17,color='#E6ECF4',tracking=0,font=SANS) {
@@ -61,12 +63,12 @@ function menuText(text,y,size=17,color='#E6ECF4',tracking=0,font=SANS) {
 
 function teachStealth() {
   const rows=[
-    ['01','THE HEIST','Collect three relics and the gold key (II–V). Leave unseen once alarms fade.'],
-    ['02','SNUFF & LURE   /   E','Dim a lamp to shorten sight. Its keeper leaves his route to relight it.'],
-    ['03','LISTEN   /   SHIFT  +  CLICK','Hold Shift to sneak. Click to throw a pebble. Walk over a pouch to restock.'],
-    ['04','BREAK SIGHT','Bells summon guards. Hide behind cover or in curtains for four seconds.'],
-    ['05','III   /   ALARM PLATES','Cross on blue arrows. Red bells sound an alarm. Watch the countdown.'],
-    ['06','IV – V   /   BEAMS & HOUND','Cover blocks beams. In V, throw a pebble to break the hound’s scent ring.']
+    ['01','THE HEIST   /   WASD','Collect three relics and the key (II–VII). Leave unseen once alarms fade.'],
+    ['02','LAMPKEEPERS   /   E','Snuff a lamp to shorten sight. Its keeper leaves his route to relight it.'],
+    ['03','NIGHTWATCH   /   SHIFT','Sneak past the bell guard. Hide in curtains for four seconds to lose pursuers.'],
+    ['04','LANTERN HOUNDS   /   CLICK','Toss a pebble to distract guards and foil scent rings. Pouches refill pebbles.'],
+    ['05','TIMED BELLS & SEARCHLIGHTS','Cross plates on blue arrows. Red bells call guards. Cover blocks ice beams.'],
+    ['06','STEWARDS   /   E  ·  TRIP FUSE','Cut power for up to 10s. Stewards hear 1.75× as far and can restore power early.']
   ];
   rows.forEach(([n,title,desc],i)=>{
     const y=201+i*58;
@@ -100,20 +102,24 @@ function renderMenu(app,t) {
   const mode=app.mode, s=app.state;
   const name=s.map.plan.name.toUpperCase();
   box(0,0,1280,720,'#05091693');
-  box(248,72,784,576,'#080F1CF5','#BE9659',2,8);
-  box(256,80,768,560,null,'#806C49',1,4);
-  for(const x of [264,1016]) for(const y of [88,632]) gem(x,y,8,'#111C2F',GOLD,1.4);
-  const headers={help:'HOW TO PLAY',pause:'PAUSED',select:'SELECT WING',lost:'CAPTURED IN THE LIGHT',clear:'WING CLEARED',victory:'ALL FIVE WINGS PLUNDERED'};
+  const wide=mode==='select'||mode==='victory';
+  const left=wide?180:248, top=wide?66:72;
+  box(left,top,1280-left*2,720-top*2,'#080F1CF5','#BE9659',2,8);
+  box(left+8,top+8,1264-left*2,704-top*2,null,'#806C49',1,4);
+  for(const x of [left+16,1264-left]) for(const y of [top+16,704-top]) gem(x,y,8,'#111C2F',GOLD,1.4);
+  const headers={help:'HOW TO PLAY',pause:'PAUSED',select:'SELECT WING',lost:'CAPTURED IN THE LIGHT',clear:'WING CLEARED',victory:'ALL SEVEN WINGS PLUNDERED'};
+  const cleared=app.best.filter(Boolean);
+  const progress=cleared.length+'/'+CAMPAIGN.wings+' WINGS CLEARED   ·   '+cleared.filter(r=>r.rating==='Ghost').length+' GHOST';
   if (mode==='title') {
     brassCrest(155,t);
     menuText('WICKFALL',240,73,'#F4D596',10,SERIF);
-    menuText('Every lamp you snuff is a room a guard has to come back to.',298,20,'#E2E6F0');
-    menuText(MANORS.length+' MANOR WINGS     ·     DYNAMIC SHADOWS     ·     SEARCHLIGHTS & KEYS',331,12,GOLD,1.4);
-    const cleared=app.best.filter(Boolean);
-    if(cleared.length) menuText('BEST RECORD   ·   '+cleared.length+'/'+MANORS.length+' WINGS CLEARED   ·   '+cleared.filter(r=>r.rating==='Ghost').length+' GHOST',536,13,JADE,1.2);
+    menuText('Snuff a lamp to lure its keeper. Trip a fuse to slip past the beams.',294,19,'#E2E6F0');
+    menuText(CAMPAIGN.wings+' WINGS   ·   '+CAMPAIGN.relics+' RELICS   ·   '+CAMPAIGN.lamps+' LAMPS   ·   '+CAMPAIGN.guards+' GUARDS   ·   4 GUARD KINDS',321,14,GOLD,1.5);
+    menuText('HOUNDS   /   SEARCHLIGHTS   /   KEY GATES   /   FUSE BOXES   /   TIMED BELLS',342,12,'#BDCDDF',1);
+    if(cleared.length) menuText('BEST RECORD   ·   '+progress,536,13,JADE,1.2);
     menuText('Keyboard & mouse     /     Best played with sound on',568,15,'#B5C4D7');
   } else {
-    menuText(headers[mode],152,31,PALE,2.8,SERIF);
+    menuText(headers[mode],wide?127:152,31,PALE,2.8,SERIF);
     if(mode==='help') teachStealth();
     if(mode==='pause') menuText(name+'    /    '+timecode(s.time),204,15,GOLD,1.6);
     if(mode==='clear') {
@@ -121,30 +127,37 @@ function renderMenu(app,t) {
       const detail=app.preview?'PREVIEW RUN':'BEST    '+best.rating.toUpperCase()+'  '+timecode(best.time);
       menuText(name+'    /    '+detail,204,14,GOLD,1.3);
     }
-    if(mode==='select') menuText('5 WINGS    /    Best escapes ranked by stealth, then time.',189,16);
+    if(mode==='select') {
+      menuText(CAMPAIGN.wings+' WINGS    /    Best escapes ranked by stealth, then time.',163,16);
+      box(652,430,412,66,'#1E1D22','#AA884E',1.5,4);
+      for(const x of [680,1036]) gem(x,463,8,'#302839',GOLD,1.5);
+      letters('CAMPAIGN LEDGER',858,452,15,GOLD,'center',SERIF,2);
+      letters(progress,858,475,13,PALE,'center',SANS,.7);
+    }
     if(mode==='lost') {
       brassCrest(232,t);
       menuText(s.caught==='Lantern Hound'?'The hound picked up your scent. Toss a pebble to draw it away.':
+        s.caught==='Steward'?'The Steward heard you. Sneak away from the fuse or toss a pebble.':
         s.caught==='Nightwatch'?'The Nightwatch held the corridor and cut off your retreat.':'A Lampkeeper’s lantern found you before the shadows could.',305);
       menuText('TIP    /    Break sight for four seconds to shake an alarm.',346,16,ICE);
     }
     if(mode==='clear') wingReport(s);
     if(mode==='victory') {
       app.ledger.forEach((r,i)=>{
-        const y=196+i*33;
+        const y=179+i*30;
         letters(MANORS[i].name,391,y,20,PALE,'left',SERIF);
         letters(timecode(r.time),705,y,18,PALE,'center',MONO);
         const medal={Ghost:JADE,Shadow:GOLD,Loud:'#FE8660'};
         letters(r.rating,878,y,19,medal[r.rating],'right',SERIF);
       });
       const overall=app.ledger.some(r=>r.rating==='Loud')?'Loud':app.ledger.some(r=>r.rating==='Shadow')?'Shadow':'Ghost';
-      menuText(3*MANORS.length+' RELICS    /    '+overall.toUpperCase(),374,22,GOLD,3,SERIF);
+      menuText(CAMPAIGN.relics+' RELICS    /    '+overall.toUpperCase(),400,22,GOLD,3,SERIF);
     }
   }
   menuOptions(app).forEach(([label],i)=>{
-    const {y}=menuBounds(mode,i), active=i===app.focus;
-    if(mode==='select' && i<MANORS.length) return wingCard(app,i,y,active);
-    box(471,y,338,43,active?'#E8BC70':'#182335',active?'#FFE6A5':'#9D804F',1.4,4);
+    const {x,y,w,h}=menuBounds(mode,i), active=i===app.focus;
+    if(mode==='select' && i<MANORS.length) return wingCard(app,i,active);
+    box(x,y,w,h,active?'#E8BC70':'#182335',active?'#FFE6A5':'#9D804F',1.4,4);
     if(active) for(const d of [-1,1]) gem(640+151*d,y+22,5,'#553418');
     menuText(label,y+23,15,active?'#101724':PALE,1.4);
   });

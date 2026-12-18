@@ -2,13 +2,16 @@
 'use strict';
 
 const inCurtain = (map,p) => map.veils.find(b => p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h);
+const burning = lamp=>lamp?.lit && !lamp.cut;
 function inShadow(map,p) {
   const room=map.rooms.find(r=>p.x>=r.x && p.y>=r.y && p.x<r.x+r.w && p.y<r.y+r.h);
-  return !room?.lamp?.lit;
+  return !burning(room?.lamp);
 }
 
 function fieldOfView(map,g) {
   if(g.hound) return {range:g.lured?24:inShadow(map,g)?78:150,half:.46,short:78};
+  if(g.steward) return g.panel?.reset ? {range:34,half:.4,short:34} :
+    {range:inShadow(map,g)?60:170,half:.72,short:60};
   const short = g.sentry ? 48 : 86;
   const crisis = g.alarm || g.noticed;
   const full = (g.sentry ? 275 : 222) + (crisis ? 24 : 0);
@@ -29,7 +32,7 @@ function castRay(map,g,angle,view) {
     if (stop > 0) limit = Math.min(limit,stop);
   }
   if (limit > view.short) for (const room of map.rooms) {
-    if (room.lamp?.lit) continue;
+    if (burning(room.lamp)) continue;
     const edge = hitBox(g.x,g.y,dx,dy,room);
     limit = Math.min(limit,Math.max(edge,view.short));
   }
@@ -66,7 +69,7 @@ function trackSuspicion(s,g,dt) {
       sound(s,'alarm',g);
       if(g.sentry || g.hound) ringWatchBell(s,g,p);
     }
-    if (g.alarm && d < 26) s.caught = g.hound?'Lantern Hound':g.sentry?'Nightwatch':'Lampkeeper';
+    if (g.alarm && d < 26) s.caught = g.hound?'Lantern Hound':g.sentry?'Nightwatch':g.steward?'Steward':'Lampkeeper';
   } else {
     g.memory = Math.max(0,g.memory-dt);
     g.meter = Math.max(0,g.meter-dt*(g.alarm ? .25 : .36));

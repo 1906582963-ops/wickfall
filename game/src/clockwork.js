@@ -32,7 +32,7 @@ function castSearchlight(map,b,t) {
 }
 
 function clockworkTurret(b,t) {
-  const color=b.warning?'#FFD660':b.sees||b.alarm?'#FF386C':'#6CE4FF';
+  const color=b.offline?'#3B4F5E':b.warning?'#FFD660':b.sees||b.alarm?'#FF386C':'#6CE4FF';
   at(b.x,b.y,b.face,()=>{
     ring(0,0,24,'#2A2431',INK,3);
     for(let k=0;k<8;k++) {
@@ -44,12 +44,15 @@ function clockworkTurret(b,t) {
     for(const d of [-1,1]) ring(-9,d*12,2.3,PALE,INK);
     path([-7,-7,18,-14,18,14,-7,7],'#37607D',INK,2.2);
     box(14,-15,9,30,PALE,INK,2,3);
-    halo(20,0,44,color+'DA');
-    oval(21,0,5,12,'#F8FFFF',color,2.3);
+    if(!b.offline) halo(20,0,44,color+'DA');
+    oval(21,0,5,12,b.offline?INK:'#F8FFFF',color,2.3);
     ring(0,0,7,'#12294B',color,1.8);
-    star(0,0,6,'#E7FDFF');
+    star(0,0,6,b.offline?color:'#E7FDFF');
   });
-  if (b.sees || b.bellUntil>t) tag(b.x,b.y+44,'BEAM!',b.warning?PALE:'#FF6797',80);
+  if(b.offline) {
+    star(b.x+22,b.y-16,4+3*Math.sin(t*13),'#ADF5FF');
+    tag(b.x,b.y-41,'OFFLINE','#8AC8DC',88);
+  } else if (b.sees || b.bellUntil>t) tag(b.x,b.y+44,'BEAM!',b.warning?PALE:'#FF6797',80);
 }
 
 function beamWarning(s) {
@@ -76,9 +79,12 @@ function keyGlyph(x,y,scale,color) {
   });
 }
 
-function drawAlarmPlate(p,t) {
-  const warning=!p.armed && p.remaining<.8;
-  const color=p.armed?'#FF6446':warning?'#FFE68A':'#79F0EB';
+function plateColor(p) {
+  return p.armed?'#FF6446':p.remaining<.8?'#FFE68A':'#79F0EB';
+}
+
+function drawAlarmPlate(p) {
+  const color=plateColor(p);
   const vertical=p.h>p.w;
   at(p.x,p.y,vertical?Math.PI/2:0,()=>{
     const w=Math.max(p.w,p.h)/2;
@@ -103,9 +109,13 @@ function drawAlarmPlate(p,t) {
       for(const y of [-4,4]) line([-8,y+3,0,y-3,8,y+3],color,3);
     }
   });
+}
+
+function plateSignal(p,t) {
+  const color=plateColor(p);
   if(p.bellUntil>t) tag(p.x,p.y-38,'BELL!',color,74);
-  else if(!vertical) tag(p.x,p.y+(p.y<280?-40:40),
-    (p.armed?'ARMED':warning?'HURRY':'CROSS')+'  '+p.remaining.toFixed(1),color,108);
+  else if(p.w>=p.h) tag(p.x,p.y+(p.y>135 && p.y<280?-40:40),
+    (p.armed?'ARMED':p.remaining<.8?'HURRY':'CROSS')+'  '+p.remaining.toFixed(1),color,108);
 }
 
 function drawPickups(s,t) {
@@ -125,5 +135,5 @@ function drawPickups(s,t) {
   ring(k.x,k.y,22,'#260F2E','#814650',2);
   keyGlyph(k.x,k.y+2*Math.sin(t*3),1,'#FFE07D');
   star(k.x+19,k.y-19,7+Math.sin(t*4)*2,'#FFFFEA');
-  if(s.beams.length || distance(k,s.player)<168) tag(k.x,k.y>480?k.y-42:k.y+42,'MASTER KEY','#FFDE76',114);
+  if(s.beams.length || distance(k,s.player)<168) tag(k.x,k.y>480||s.circuits.length?k.y-42:k.y+42,'MASTER KEY','#FFDE76',114);
 }

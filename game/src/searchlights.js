@@ -10,7 +10,7 @@ function newSearchlight([x,y,base,span,period,phase]) {
 }
 
 function caughtInBeam(map,lens,target) {
-  if (inCurtain(map,target)) return false;
+  if (lens.offline || inCurtain(map,target)) return false;
   const direction=bearing(lens,target);
   if(Math.abs(wrap(direction-lens.face))>BEAM_VIEW.half) return false;
   return distance(lens,target)<=castRay(map,lens,direction,BEAM_VIEW);
