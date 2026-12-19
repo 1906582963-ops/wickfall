@@ -8,10 +8,10 @@ const game = files.map(name => readFileSync(new URL('./game/src/'+name+'.js', im
 const shots = JSON.parse(readFileSync(new URL('./shots.json', import.meta.url),'utf8'));
 const folder = new URL('./screenshots/', import.meta.url);
 assert.deepEqual(shots.map(shot=>shot.name), readdirSync(folder).sort());
-assert.deepEqual(shots.map(shot=>shot.query), ['?shot=cover','?shot=alert','?shot=vault','?shot=finale']);
+assert.deepEqual(shots.map(shot=>shot.query), ['?shot=cover','?shot=alert','?shot=dynamo','?shot=archive']);
 for (const {name} of shots) {
   const jpeg=readFileSync(new URL(name,folder));
-  assert(jpeg.length<=256*1024 && jpeg.readUInt16BE(0)===0xffd8 && jpeg.readUInt16BE(jpeg.length-2)===0xffd9,name);
+  assert(jpeg.length<=240000 && jpeg.readUInt16BE(0)===0xffd8 && jpeg.readUInt16BE(jpeg.length-2)===0xffd9,name);
 }
 const runChecks = compileFunction(game+'\n('+verify.toString()+')()', ['assert']);
 runChecks(assert);
@@ -280,9 +280,21 @@ function verify() {
   assert(beginHeist(5).map.lamps.every(burning),'Restart must clear all outages');
   const dynamo=captureReplay('dynamo'),archive=captureReplay('archive');
   assert.equal(threat(dynamo).label,'Hidden');
+  const east=dynamo.circuits[1], responder=dynamo.guards[east.steward];
+  assert.equal(dynamo.trips,2);
+  assert.equal(dynamo.alerts,0);
+  assert.equal(blackoutLeft(dynamo,east).toFixed(1),'7.5');
+  assert.equal(dynamo.map.lamps.filter(burning).length,5);
+  assert(east.lamps.every(i=>dynamo.map.lamps[i].cut));
+  assert(dynamo.beams[east.beam].offline);
   assert.equal(dynamo.beams.filter(b=>b.offline).length,1);
-  assert(dynamo.guards.some(g=>g.steward && g.panel && g.moving));
+  assert(responder.steward && responder.panel===east && responder.moving && !responder.listen && !responder.noticed);
   assert(gateUnlocked(archive) && !archive.caught && !archive.escaped && !archive.alerts);
+  assert.equal(archive.loot,3);
+  assert(archive.map.key.taken && distance(archive.player,archive.map.exit)<115);
+  assert.equal(archive.beams.filter(b=>!b.offline).length,2);
+  assert(archive.guards.some(g=>g.hound && !g.lured && !g.alarm));
+  assert.equal(archive.guards.filter(g=>g.steward && !g.noticed && !g.sees).length,2);
   assert(archive.plates.some(p=>p.armed) && archive.plates.some(p=>!p.armed));
   assert.equal(threat(archive).label,'Hidden');
   console.log('All four fuses, isolated beams, cooldown, Steward hearing, interruption and timeout passed.');
@@ -290,7 +302,7 @@ function verify() {
   const runs=[
     [...BRIAR_ROUTE,30,[951,398],150,[1143,397],[1138,494],150,[1144,350],'E',
       [1044,236],{stone:[876,222]},[1157,167],[1137,46]],
-    [...GALLERY_ROUTE,30,[863,343],[993,373],'E',[1118,358],[1140,276],90,[1114,197],
+    [...galleryRoute(0),60,[863,343],[993,373],'E',[1118,358],[1140,276],90,[1114,197],
       [1137,51],[1048,176],[979,196],[859,350],180,[711,446],[582,449],'E',[448,438],
       [293,510],'E',[83,500],[349,542],[730,538],[944,518],'E',[1138,509]],
     [...VAULT_ROUTE,[1133,46]],
@@ -309,8 +321,11 @@ function verify() {
     assert.equal(s.loot,3);
     if(index>=5) assert.equal(s.trips,2);
     assert(s.escaped && !s.caught && !threat(s).hot && !threat(s).seen);
-    if(index===1) assert(s.alerts>0,'The gallery escape must survive an alarm');
-    else assert.equal(s.alerts,0,s.map.plan.name+' should be escapable without alarms');
+    assert.equal(s.alerts,0,s.map.plan.name+' should be escapable without alarms');
     console.log(s.map.plan.name,timecode(s.time),rating(s),s.alerts,'alarms, escaped unseen.');
   });
+  // The second capture deliberately raises the bell. Keep the recovery test separate.
+  const recovered=replayHeist(1,[...galleryRoute(78),30,...runs[1].slice(galleryRoute(0).length+1)]);
+  assert(recovered.alerts>0 && recovered.escaped && !recovered.caught);
+  console.log('Gallery alarm recovery and escape also passed.');
 }

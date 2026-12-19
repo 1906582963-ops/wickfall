@@ -37,9 +37,10 @@ const BRIAR_ROUTE = [
   90,[166,393],'E',[170,262],[63,51],[270,51],'E',[330,199],{stone:[618,214]},90,
   [401,270],'E',[600,299],[689,311],[794,352],[772,497],'E',[776,420,1]
 ];
-const GALLERY_ROUTE = [
+// The alarm preview waits for the sentry to turn. The quiet route crosses immediately.
+const galleryRoute = pause => [
   30,[209,163],[194,64],[62,56],[294,38],'E',[356,26],[628,70],[685,185],
-  [740,265],78,[857,348],[856,497],23,{stone:[711,454]},27
+  [740,265],pause,[857,348],[856,497],23,{stone:[711,454]},27
 ];
 const VAULT_ROUTE = [
   [243,400],'E',[245,181],[62,54],{stone:[161,151]},110,[184,35],[342,47],'E',
@@ -67,14 +68,16 @@ function captureReplay(name) {
   switch (name) {
     case 'cover': return replayHeist(0,[...BRIAR_ROUTE,150]);
     case 'snuff': return replayHeist(0,BRIAR_ROUTE);
-    case 'alert': return replayHeist(1,GALLERY_ROUTE);
+    case 'alert': return replayHeist(1,galleryRoute(78));
     // Reach the open gate before the two keepers start relighting.
     case 'vault': return replayHeist(2,[...VAULT_ROUTE.slice(0,-1),230]);
     case 'observatory': return replayHeist(3,OBSERVATORY_ROUTE);
     // Snuff the west lamp and slip between the pillars as the beams cross.
     case 'finale': return replayHeist(4,[...BELFRY_ROUTE.slice(0,-4),60,[114,218],[46,307],'E',[359,280]]);
-    case 'dynamo': return replayHeist(5,DYNAMO_ROUTE.slice(0,5));
-    case 'archive': return replayHeist(6,[...ARCHIVE_ROUTE,12]);
+    // Double back onto the lit bridge as the east Steward heads for breaker B.
+    case 'dynamo': return replayHeist(5,[...DYNAMO_ROUTE,[644,327],'E',90,[535,272],[562,272]]);
+    // Pause just outside the unlocked exit while the beams sweep past the hound.
+    case 'archive': return replayHeist(6,[...ARCHIVE_ROUTE.slice(0,-1),[704,46],45]);
     default: return null;
   }
 }
