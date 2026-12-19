@@ -1,10 +1,18 @@
 // Local gameplay regression suite. Run with node verify.mjs, no test framework.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { compileFunction } from 'node:vm';
 import assert from 'node:assert/strict';
 
 const files = ['config','geometry','manors','sight','lamps','guards','thief','sound','heist','records','searchlights','traps','fuseboxes','replays'];
 const game = files.map(name => readFileSync(new URL('./game/src/'+name+'.js', import.meta.url),'utf8')).join('\n');
+const shots = JSON.parse(readFileSync(new URL('./shots.json', import.meta.url),'utf8'));
+const folder = new URL('./screenshots/', import.meta.url);
+assert.deepEqual(shots.map(shot=>shot.name), readdirSync(folder).sort());
+assert.deepEqual(shots.map(shot=>shot.query), ['?shot=cover','?shot=alert','?shot=vault','?shot=finale']);
+for (const {name} of shots) {
+  const jpeg=readFileSync(new URL(name,folder));
+  assert(jpeg.length<=256*1024 && jpeg.readUInt16BE(0)===0xffd8 && jpeg.readUInt16BE(jpeg.length-2)===0xffd9,name);
+}
 const runChecks = compileFunction(game+'\n('+verify.toString()+')()', ['assert']);
 runChecks(assert);
 
@@ -96,9 +104,14 @@ function verify() {
   assert(snuff.guards.some(g=>g.repair>0));
   const vault=captureReplay('vault');
   assert(gateUnlocked(vault) && !threat(vault).seen && !threat(vault).hot && !vault.caught);
+  assert.equal(threat(vault).label,'Hidden');
+  assert(!vault.escaped && !vault.guards.some(g=>g.repair>0));
   assert.equal(vault.plates.filter(p=>p.armed).length,2);
   const finale=captureReplay('finale');
   assert(!finale.caught && !finale.map.key.taken && finale.beams.length===3);
+  assert.equal(threat(finale).label,'Hidden');
+  assert.equal(finale.map.lamps.filter(l=>!burning(l)).length,1);
+  assert(finale.guards.some(g=>g.lamp && g.moving));
   assert(finale.guards.some(g=>g.hound && !g.lured));
   const obs=captureReplay('observatory');
   assert.equal(obs.beams.length,3);

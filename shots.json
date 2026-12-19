@@ -1,6 +1,6 @@
 [
   { "name": "01-cover.jpg", "query": "?shot=cover" },
   { "name": "02-gallery-alert.jpg", "query": "?shot=alert" },
-  { "name": "03-dynamo-blackout.jpg", "query": "?shot=dynamo" },
-  { "name": "04-archive-finale.jpg", "query": "?shot=archive" }
+  { "name": "03-vault-escape.jpg", "query": "?shot=vault" },
+  { "name": "04-belfry-finale.jpg", "query": "?shot=finale" }
 ]

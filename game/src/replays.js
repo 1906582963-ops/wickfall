@@ -68,9 +68,11 @@ function captureReplay(name) {
     case 'cover': return replayHeist(0,[...BRIAR_ROUTE,150]);
     case 'snuff': return replayHeist(0,BRIAR_ROUTE);
     case 'alert': return replayHeist(1,GALLERY_ROUTE);
-    case 'vault': return replayHeist(2,VAULT_ROUTE);
+    // Reach the open gate before the two keepers start relighting.
+    case 'vault': return replayHeist(2,[...VAULT_ROUTE.slice(0,-1),230]);
     case 'observatory': return replayHeist(3,OBSERVATORY_ROUTE);
-    case 'finale': return replayHeist(4,[...BELFRY_ROUTE.slice(0,-2),20,[337,284]]);
+    // Snuff the west lamp and slip between the pillars as the beams cross.
+    case 'finale': return replayHeist(4,[...BELFRY_ROUTE.slice(0,-4),60,[114,218],[46,307],'E',[359,280]]);
     case 'dynamo': return replayHeist(5,DYNAMO_ROUTE.slice(0,5));
     case 'archive': return replayHeist(6,[...ARCHIVE_ROUTE,12]);
     default: return null;
